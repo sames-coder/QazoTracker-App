@@ -1,0 +1,25 @@
+<resources>
+    <string name="stats_title">Statistika</string>
+    <string name="stats_subtitle">Qazo ko‘rsatkichlari</string>
+
+    <string name="stats_coming_soon">Tez orada</string>
+    <string name="stats_headline">Batafsil statistika\nTez orada</string>
+    <string name="stats_description">Namoz ibodatlaringizni kuzatib borishingiz uchun kuchli tahlillarni tayyorlamoqdamiz.</string>
+
+    <string name="stats_chart_title">Haftalik namoz darajasi</string>
+    <string name="stats_chart_preview_label">Ko‘rib chiqish — ma’lumotlar tez orada</string>
+
+    <string name="stats_features_title">Nimalar kutilmoqda</string>
+
+    <string name="stats_feature_weekly_title">Haftalik umumiy ko‘rinish</string>
+    <string name="stats_feature_weekly_desc">Har bir kun uchun namoz o‘qish darajangizni bir qarashda ko‘ring.</string>
+
+    <string name="stats_feature_badges_title">Belgilar va yutuqlar</string>
+    <string name="stats_feature_badges_desc">Barqarorlikni saqlab, yangi marralarga erishgach, maxsus belgilarni qo‘lga kiriting.</string>
+
+    <string name="stats_feature_trends_title">Oylik tahlillar</string>
+    <string name="stats_feature_trends_desc">Aniq jadvallar orqali odatlaringiz oyma-oy qanday o‘zgarib borayotganini kuzating.</string>
+
+    <string name="stats_feature_streak_title">Streak kuzatuvchisi</string>
+    <string name="stats_feature_streak_desc">Motivatsiyangizni yo‘qotmaslik uchun joriy va eng yaxshi namoz seriyalaringizni kuzating.</string>
+</resources>

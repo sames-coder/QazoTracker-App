@@ -1,0 +1,130 @@
+<resources>
+    <string name="dashboard_greeting">Assalamu Alaykum,</string>
+    <string name="dashboard_streak_suffix">kun</string>
+    <string name="dashboard_notifications_description">Bildirishnomalar</string>
+    <string name="dashboard_default_user_name">Samandar</string>
+
+    <string name="dashboard_hero_next_prayer_label">KEYINGI NAMOZ</string>
+    <string name="dashboard_hero_time_remaining_label">QOLGAN VAQT</string>
+    <string name="dashboard_hero_default_prayer_name">Xufton</string>
+
+    <string name="dashboard_motivation_congrats">Tabriklaymiz!</string>
+    <string name="dashboard_motivation_keep_going">Davom eting!</string>
+    <string name="dashboard_motivation_default_message">Bugungi maqsad yakunlandi. Streak himoyalandi!</string>
+    <string name="dashboard_motivation_overachiever_message">Maqsaddan %1$d mahal ortiqcha o\'qidingiz. Barakalloh!</string>
+
+    <string name="dashboard_stats_total_qazo_title">Jami qazolar</string>
+    <string name="dashboard_stats_total_qazo_unit">mahal</string>
+    <string name="dashboard_stats_estimated_finish_title">Taxminiy yakun</string>
+
+    <string name="dashboard_add_qazo_title">Qazoni kamaytirish</string>
+    <string name="dashboard_add_qazo_subtitle">O‘qilgan qazo namozini belgilash</string>
+    <string name="dashboard_add_qazo_content_description">Qazo qo\'shish</string>
+
+    <string name="dashboard_bottom_sheet_title">Qazoni kamaytirish</string>
+    <string name="dashboard_bottom_sheet_subtitle">Namoz turlarini tanlang</string>
+    <string name="dashboard_bottom_sheet_close_desc">Yopish</string>
+
+    <plurals name="dashboard_bottom_sheet_add_prayers_count">
+        <item quantity="one">%1$d ta namozni tasdiqlash</item>
+        <item quantity="other">%1$d ta namozni tasdiqlash</item>
+    </plurals>
+    <string name="dashboard_bottom_sheet_add_prayers_empty">Namoz tanlanmagan</string>
+
+
+    <string name="dashboard_today_prayers_title">Bugungi namozlar</string>
+    <string name="dashboard_today_prayers_rakat_label">rak\'at</string>
+
+    <plurals name="dashboard_today_prayers_completion_status">
+        <item quantity="one">%1$d tadan %2$d tasi o\'qildi</item>
+        <item quantity="other">%1$d tadan %2$d tasi o\'qildi</item>
+    </plurals>
+
+
+    <string name="dashboard_chart_title">Haftalik statistika</string>
+    <string name="dashboard_chart_subtitle">Namoz tahlilingiz</string>
+    <string name="dashboard_chart_weekly_percent">%1$d%% haftalik</string>
+    <string name="dashboard_chart_today">Bugun</string>
+    <string name="dashboard_chart_this_week">Shu hafta</string>
+
+    <string name="dashboard_chart_stat_completed">Bajarildi</string>
+    <string name="dashboard_chart_stat_success">Muvaffaqiyat</string>
+    <string name="dashboard_chart_stat_streak">Kunlik davomiylik</string>
+
+
+
+    <string name="profile_title">Profil</string>
+    <string name="profile_subtitle">Sozlamalar</string>
+
+    <string name="profile_section_preferences">Sozlamalar</string>
+    <string name="profile_section_account">Hisob</string>
+    <string name="profile_section_support">Yordam</string>
+
+    <string name="profile_dark_mode_title">Tungi rejim</string>
+    <string name="profile_dark_mode_active">Tungi mavzu faol</string>
+    <string name="profile_dark_mode_inactive">Kunduzgi mavzu faol</string>
+    <string name="profile_daily_target_title">Kunlik namoz rejasi</string>
+    <string name="profile_daily_target_subtitle">%1$d ta namoz kuniga</string>
+
+    <string name="profile_soon_chip">Tez orada</string>
+    <string name="profile_edit_profile_title">Profilni tahrirlash</string>
+    <string name="profile_edit_profile_subtitle">Ism, rasm va shaxsiy ma\'lumotlar</string>
+    <string name="profile_notifications_title">Bildirishnomalar</string>
+    <string name="profile_notifications_subtitle">Namoz eslatmalari va ogohlantirishlar</string>
+    <string name="profile_language_title">Til</string>
+    <string name="profile_language_subtitle">Ilova tili</string>
+    <string name="profile_faq_title">Yordam va savollar</string>
+    <string name="profile_faq_subtitle">Ko\'p beriladigan savollar</string>
+    <string name="profile_about_title">Ilova haqida</string>
+    <string name="profile_about_subtitle">Versiya, litsenziyalar va mualliflar</string>
+    <string name="profile_logout_title">Chiqish</string>
+    <string name="profile_logout_subtitle">Hisobdan chiqish</string>
+
+    <string name="profile_target_dialog_title">Kunlik namoz rejasi</string>
+    <string name="profile_target_dialog_desc">Har kuni nechta namoz o‘qishni rejalashtirasiz?</string>
+    <string name="profile_save">Saqlash</string>
+    <string name="profile_cancel">Bekor qilish</string>
+    <string name="profile_app_version">Qazo Tracker v1.0.0</string>
+    <string name="profile_complete_profile">Profilni to‘ldiring</string>
+
+
+
+    //Snackbar
+    <string name="snackbar_prayer_completed">%s ado etildi</string>
+    <string name="snackbar_prayer_undone">%s bekor qilindi</string>
+
+
+    <string name="profile_stat_total">Jami qazo</string>
+    <string name="profile_stat_completed">Bajarildi</string>
+    <string name="profile_stat_streak">Kun ketma-ket</string>
+
+    <string name="title_namozvaqti">Taqvim</string>
+    <string name="subtitlenamozvaqti">Namoz vaqtlari</string>
+
+
+
+    <string name="dashboard_greeting_prefix">Assalomu alaykum</string>
+    <string name="dashboard_settings_description">Sozlamalar</string>
+
+
+    <string-array name="dashboard_subtitles">
+        <item>Alloh bugungi kuningizni barakali qilsin</item>
+        <item>Bugun ham vaqtida ado eting</item>
+        <item>Kichik qadamlar katta odatga aylanadi</item>
+        <item>Namoz — kunning eng yaxshi tanaffusi</item>
+
+        <item>Har bir qazo — ado etilishi kutilayotgan qarzingiz</item>
+        <item>"Namoz bilan boshlangan kun barakali bo'ladi"</item>
+        <item>"Sabr va ibodat bilan yordam so'rang"</item>
+        <item>"Istig'for — qalblarga vaqtinchalik emas, abadiy halovat beradi"</item>
+        <item>"Niyatingiz xolis bo'lsa, og'iri ham yengil bo'ladi"</item>
+        <item>"Namoz — qalb va nafs ustidan qilingan eng go'zal g'alaba"</item>
+        <item>Kichik ibodat ham Alloh huzurida qimmatlidir</item>
+        <item>Vaqtingizni namozga moslang, namozni vaqtga emas</item>
+        <item>Har bir muvaffaqiyat Sajdadan boshlanadi</item>
+        <item>Bugungi imkoniyatni boy bermang, ixlos bilan davom eting</item>
+    </string-array>
+
+</resources>
+
+

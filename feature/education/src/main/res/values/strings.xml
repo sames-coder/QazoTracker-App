@@ -1,0 +1,38 @@
+<resources>
+    <string name="edu_title">Ta\'lim</string>
+    <string name="edu_subtitle">Bilim va ma\'lumotlar</string>
+
+    <string name="edu_coming_soon">Tez orada</string>
+    <string name="edu_headline">Islom kutubxonasi\nTez orada</string>
+    <string name="edu_description">Namoz, qazo va boshqa ibodatlar haqida tushunchangizni boyitish uchun tanlangan qo‘llanmalar.</string>
+
+    <string name="edu_preview_label">Ko‘rib chiqish</string>
+
+    <string name="edu_preview_time_1">8 daqiqalik mutolaa</string>
+
+    <string name="edu_preview_time_2">5 daqiqalik mutolaa</string>
+
+    <string name="edu_features_title">Nimalar kutilmoqda</string>
+
+    <string name="edu_feature_guides_title">Bosqichma-bosqich qo‘llanmalar</string>
+    <string name="edu_feature_guides_desc">Namozni to‘g‘ri o‘qish va o‘tkazib yuborilgan namozlarni qazo qilish bo‘yicha aniq yo‘riqnomalar.</string>
+
+    <string name="edu_feature_fiqh_title">Fiqh hukmlari</string>
+    <string name="edu_feature_fiqh_desc">Ishonchli manbalardan qazo namozlari bo‘yicha islomiy hukmlar va fatvolar.</string>
+
+    <string name="edu_feature_search_title">Aqlli qidiruv</string>
+    <string name="edu_feature_search_desc">Namoz haqidagi savollaringizga tez va oson javob toping.</string>
+
+    <string name="edu_feature_bookmarks_title">Saqlab qo‘yish</string>
+    <string name="edu_feature_bookmarks_desc">Eslatma kerak bo‘lganda qayta o‘qish uchun maqolalarni belgilab qo‘ying.</string>
+
+
+
+    <string name="edu_popular_guides">Mashhur qo\'llanmalar</string>
+    <string name="edu_coming_soon_title">Tez orada ishga tushadi</string>
+    <string name="edu_coming_soon_desc">Namoz o\'qish bo\'yicha to\'liq qo\'llanmalar</string>
+    <string name="edu_preview_title_1">Qazo namozini qanday o\'qish kerak?</string>
+    <string name="edu_preview_desc_1">O\'tkazib yuborilgan namozlarni to\'g\'ri ado etish yo\'llari haqida batafsil.</string>
+    <string name="edu_preview_title_2">Namoz vaqtlari va ularning hukmlari</string>
+    <string name="edu_preview_desc_2">Besh vaqt namozning farzi, vojibi va sunnatlarini chuqurroq o\'rganish uchun.</string>
+</resources>

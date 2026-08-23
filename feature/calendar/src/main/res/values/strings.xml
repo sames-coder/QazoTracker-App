@@ -1,0 +1,31 @@
+<resources>
+    <string name="calendar_title">Taqvim</string>
+    <string name="calendar_subtitle">Rejalar va sanalar</string>
+
+    <string name="calendar_coming_soon">Tez orada</string>
+    <string name="calendar_headline">Namoz taqvimi\nTez orada</string>
+    <string name="calendar_description">Har bir namozni kuzatib borish va barqaror seriyalar yaratish uchun vizual taqvim.</string>
+
+    <string name="calendar_preview_month_year">May 2026</string>
+    <string name="calendar_preview_label">Ko‘rib chiqish</string>
+    <string name="calendar_legend_completed">Bajarildi</string>
+    <string name="calendar_legend_today">Bugun</string>
+
+    <string name="calendar_features_title">Nimalar kutilmoqda</string>
+
+    <string name="title_topbar">Qazo Kalendari</string>
+    <string name="subtitle_topbar">Yil ko\'rinishi</string>
+
+
+    <string name="calendar_feature_monthly_title">Oylik ko‘rinish</string>
+    <string name="calendar_feature_monthly_desc">Barcha namozlaringizni chiroyli oylik taqvim ko‘rinishida ko‘ring.</string>
+
+    <string name="calendar_feature_streak_title">Seriyalarni kuzatish</string>
+    <string name="calendar_feature_streak_desc">Har bir namozni to‘liq o‘qigan kunlaringiz uchun vizual ko‘rsatkichlar.</string>
+
+    <string name="calendar_feature_activity_title">So‘nggi faoliyat</string>
+    <string name="calendar_feature_activity_desc">Har bir namoz qachon bajarilganligini ko‘rsatuvchi batafsil jurnal.</string>
+
+    <string name="calendar_feature_summary_title">Oylik jamlanma</string>
+    <string name="calendar_feature_summary_desc">Har oyda qancha namoz o‘qiganingiz va o‘tkazib yuborganingiz haqidagi tahlil.</string>
+</resources>
