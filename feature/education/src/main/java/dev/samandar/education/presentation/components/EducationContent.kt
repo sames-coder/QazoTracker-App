@@ -260,7 +260,7 @@ private fun ArticleCard(article: Article, onClick: () -> Unit) {
                 if (article.categories.isNotEmpty()) {
                     Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                         article.categories.forEach { cat ->
-                            Surface(shape = RoundedCornerShape(6.dp), color = MaterialTheme.colorScheme.primary.copy(0.25f)) {
+                            Surface(shape = RoundedCornerShape(6.dp), color = MaterialTheme.colorScheme.primary.copy(0.1f)) {
                                 Text(
                                     cat,
                                     style = MaterialTheme.typography.labelSmall,
