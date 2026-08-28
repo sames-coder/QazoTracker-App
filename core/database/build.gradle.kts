@@ -10,7 +10,6 @@ android {
 
 
 
-//cbscscsc
 dependencies {
     implementation(project(":core:model"))
     implementation(project(":core:network"))
@@ -19,3 +18,7 @@ dependencies {
     implementation(libs.google.gson)
     implementation(libs.kotlinx.coroutines.android)
 }
+
+
+
+// jsncjksndkcjks
