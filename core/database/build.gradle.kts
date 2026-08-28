@@ -8,9 +8,6 @@ android {
     namespace = "dev.samandar.core.database"
 }
 
-
-
-//cbscscsc
 dependencies {
     implementation(project(":core:model"))
     implementation(project(":core:network"))

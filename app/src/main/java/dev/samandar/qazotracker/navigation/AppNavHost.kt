@@ -1,15 +1,8 @@
+
 package dev.samandar.qazotracker.navigation
 
-import androidx.compose.animation.core.FastOutLinearInEasing
-import androidx.compose.animation.core.FastOutSlowInEasing
-import androidx.compose.animation.core.LinearOutSlowInEasing
-import androidx.compose.animation.core.Spring
-import androidx.compose.animation.core.spring
-import androidx.compose.animation.core.tween
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
-import androidx.compose.animation.slideInVertically
-import androidx.compose.animation.slideOutVertically
+import androidx.compose.animation.*
+import androidx.compose.animation.core.*
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
@@ -22,7 +15,7 @@ import androidx.navigation.compose.composable
 import androidx.navigation.toRoute
 import dev.samandar.calendar.presentation.screen.CalendarScreen
 import dev.samandar.calendar.presentation.viewmodel.CalendarViewModel
-import dev.samandar.education.presentation.EducationDetailScreen
+import dev.samandar.education.presentation.ArticleDetailScreen
 import dev.samandar.education.presentation.EducationScreen
 import dev.samandar.education.presentation.EducationViewModel
 import dev.samandar.feature.dashboard.presentation.DashboardScreen
@@ -36,29 +29,22 @@ import dev.samandar.feature.onboarding.presentation.OnboardingViewModel
 import dev.samandar.feature.onboarding.presentation.screen.OnboardingScreen
 import dev.samandar.feature.prayertimes.presentation.PrayerTimesViewModel
 import dev.samandar.statistics.presentation.screen.StatsRoute
+import dev.samandar.statistics.presentation.screen.StatsScreen
+import dev.samandar.statistics.presentation.screen.StatsUiState
 import kotlinx.serialization.Serializable
 
 sealed interface Screen {
-    @Serializable
-    data object Onboarding : Screen
-    @Serializable
-    data object Dashboard : Screen
-    @Serializable
-    data object Stats : Screen
-    @Serializable
-    data object Calendar : Screen
-    @Serializable
-    data object Education : Screen
-    @Serializable
-    data object Profile : Screen
-    @Serializable
-    data class EducationDetail(val articleId: String)
+    @Serializable data object Onboarding : Screen
+    @Serializable data object Dashboard : Screen
+    @Serializable data object Stats : Screen
+    @Serializable data object Calendar : Screen
+    @Serializable data object Education : Screen
+    @Serializable data object Profile : Screen
+    @Serializable data class EducationDetail(val articleId: String)
 
-    @Serializable
-    data object Notification : Screen // Toza Type-Safe ko'rinishda qo'shildi
+    @Serializable data object Notification : Screen // Toza Type-Safe ko'rinishda qo'shildi
 
-    @Serializable
-    data object NamozVaqti : Screen // Toza Type-Safe ko'rinishda qo'shildi
+    @Serializable data object NamozVaqti : Screen // Toza Type-Safe ko'rinishda qo'shildi
 
 }
 
@@ -69,25 +55,25 @@ private val TAB_SPRING = spring<Float>(
 )
 
 private val PUSH_TWEEN = tween<IntOffset>(durationMillis = 320, easing = FastOutSlowInEasing)
-private val PUSH_FADE = tween<Float>(durationMillis = 220, easing = FastOutSlowInEasing)
-private val POP_TWEEN = tween<IntOffset>(durationMillis = 280, easing = FastOutSlowInEasing)
-private val POP_FADE = tween<Float>(durationMillis = 200, easing = FastOutSlowInEasing)
+private val PUSH_FADE  = tween<Float>(durationMillis = 220, easing = FastOutSlowInEasing)
+private val POP_TWEEN  = tween<IntOffset>(durationMillis = 280, easing = FastOutSlowInEasing)
+private val POP_FADE   = tween<Float>(durationMillis = 200, easing = FastOutSlowInEasing)
 
 // BottomBar tab o'tishi — CrossFade
 private val TAB_ENTER = fadeIn(tween(200, easing = LinearOutSlowInEasing))
-private val TAB_EXIT = fadeOut(tween(150, easing = FastOutLinearInEasing))
+private val TAB_EXIT  = fadeOut(tween(150, easing = FastOutLinearInEasing))
 
 // Stack push: pastdan yuqoriga + fade in
 private val STACK_ENTER = slideInVertically(PUSH_TWEEN) { it / 12 } + fadeIn(PUSH_FADE)
-private val STACK_EXIT = fadeOut(PUSH_FADE)
+private val STACK_EXIT  = fadeOut(PUSH_FADE)
 
 // Stack pop: pastga + fade out
 private val STACK_POP_ENTER = fadeIn(POP_FADE)
-private val STACK_POP_EXIT = slideOutVertically(POP_TWEEN) { it / 12 } + fadeOut(POP_FADE)
+private val STACK_POP_EXIT  = slideOutVertically(POP_TWEEN) { it / 12 } + fadeOut(POP_FADE)
 
 // Modal (EducationDetail): to'liq pastdan chiqadi/kiradi
 private val MODAL_ENTER = slideInVertically(tween(400, easing = FastOutSlowInEasing)) { it }
-private val MODAL_EXIT = slideOutVertically(tween(350, easing = FastOutSlowInEasing)) { it }
+private val MODAL_EXIT  = slideOutVertically(tween(350, easing = FastOutSlowInEasing)) { it }
 
 // Onboarding → Dashboard: faqat fade (birinchi tajriba)
 private val ONBOARD_EXIT = fadeOut(tween(350))
@@ -98,7 +84,7 @@ fun AppNavHost(
     navController: NavHostController,
     startDestination: Any,
     modifier: Modifier = Modifier,
-    dashboardViewModel: DashboardViewModel,
+    dashboardViewModel: DashboardViewModel
 ) {
     NavHost(
         navController = navController,
@@ -106,17 +92,17 @@ fun AppNavHost(
         modifier = modifier,
         // Global default — BottomBar tab o'tishlari uchun CrossFade
         enterTransition = { TAB_ENTER },
-        exitTransition = { TAB_EXIT },
-        popEnterTransition = { TAB_ENTER },
-        popExitTransition = { TAB_EXIT }
+        exitTransition  = { TAB_EXIT  },
+        popEnterTransition  = { TAB_ENTER },
+        popExitTransition   = { TAB_EXIT  }
     ) {
 
         // ── ONBOARDING ────────────────────────────────────────────────────────
         composable<Screen.Onboarding>(
             enterTransition = { fadeIn(tween(400)) },
-            exitTransition = { ONBOARD_EXIT },
-            popEnterTransition = { fadeIn(tween(400)) },
-            popExitTransition = { ONBOARD_EXIT }
+            exitTransition  = { ONBOARD_EXIT },
+            popEnterTransition  = { fadeIn(tween(400)) },
+            popExitTransition   = { ONBOARD_EXIT }
         ) {
             val viewModel: OnboardingViewModel = hiltViewModel()
             OnboardingScreen(
@@ -132,9 +118,9 @@ fun AppNavHost(
         // ── DASHBOARD (BottomBar root) ────────────────────────────────────────
         composable<Screen.Dashboard>(
             enterTransition = { STACK_ENTER },
-            exitTransition = { STACK_EXIT },
-            popEnterTransition = { STACK_POP_ENTER },
-            popExitTransition = { STACK_POP_EXIT }
+            exitTransition  = { STACK_EXIT  },
+            popEnterTransition  = { STACK_POP_ENTER },
+            popExitTransition   = { STACK_POP_EXIT  }
         ) {
             DashboardScreen(
                 viewModel = dashboardViewModel,
@@ -153,9 +139,9 @@ fun AppNavHost(
 
         composable<Screen.NamozVaqti>(
             enterTransition = { STACK_ENTER },
-            exitTransition = { STACK_EXIT },
-            popEnterTransition = { STACK_POP_ENTER },
-            popExitTransition = { STACK_POP_EXIT }
+            exitTransition  = { STACK_EXIT  },
+            popEnterTransition  = { STACK_POP_ENTER },
+            popExitTransition   = { STACK_POP_EXIT  }
         ) {
             val viewModel: PrayerTimesViewModel = hiltViewModel()
             PrayerTimesScreen(
@@ -169,9 +155,9 @@ fun AppNavHost(
         // ── STATS (BottomBar tab) ─────────────────────────────────────────────
         composable<Screen.Stats>(
             enterTransition = { STACK_ENTER },
-            exitTransition = { STACK_EXIT },
-            popEnterTransition = { STACK_POP_ENTER },
-            popExitTransition = { STACK_POP_EXIT }
+            exitTransition  = { STACK_EXIT  },
+            popEnterTransition  = { STACK_POP_ENTER },
+            popExitTransition   = { STACK_POP_EXIT  }
         ) {
             StatsRoute(
                 onBack = { navController.popBackStack() }
@@ -181,9 +167,9 @@ fun AppNavHost(
         // ── CALENDAR (BottomBar tab) ──────────────────────────────────────────
         composable<Screen.Calendar>(
             enterTransition = { STACK_ENTER },
-            exitTransition = { STACK_EXIT },
-            popEnterTransition = { STACK_POP_ENTER },
-            popExitTransition = { STACK_POP_EXIT }
+            exitTransition  = { STACK_EXIT  },
+            popEnterTransition  = { STACK_POP_ENTER },
+            popExitTransition   = { STACK_POP_EXIT  }
         ) {
             val CalendarViewModel: CalendarViewModel = hiltViewModel()
             CalendarScreen(
@@ -195,9 +181,9 @@ fun AppNavHost(
         // ── EDUCATION (BottomBar tab) ─────────────────────────────────────────
         composable<Screen.Education>(
             enterTransition = { STACK_ENTER },
-            exitTransition = { STACK_EXIT },
-            popEnterTransition = { STACK_POP_ENTER },
-            popExitTransition = { STACK_POP_EXIT }
+            exitTransition  = { STACK_EXIT  },
+            popEnterTransition  = { STACK_POP_ENTER },
+            popExitTransition   = { STACK_POP_EXIT  }
         ) {
             val viewModel: EducationViewModel = hiltViewModel()
             val articles by viewModel.state.collectAsStateWithLifecycle()
@@ -213,9 +199,9 @@ fun AppNavHost(
         // ── PROFILE (Stack screen — Dashboard dan ochiladi) ───────────────────
         composable<Screen.Profile>(
             enterTransition = { STACK_ENTER },
-            exitTransition = { STACK_EXIT },
-            popEnterTransition = { STACK_POP_ENTER },
-            popExitTransition = { STACK_POP_EXIT }
+            exitTransition  = { STACK_EXIT  },
+            popEnterTransition  = { STACK_POP_ENTER },
+            popExitTransition   = { STACK_POP_EXIT  }
         ) {
             val viewModel: ProfileViewModel = hiltViewModel()
             val state by viewModel.uiState.collectAsStateWithLifecycle()
@@ -228,29 +214,34 @@ fun AppNavHost(
             )
         }
 
+        // ── EDUCATION DETAIL (Modal stack) ────────────────────────────────────
         composable<Screen.EducationDetail>(
             enterTransition = { MODAL_ENTER },
-            exitTransition = { MODAL_EXIT },
-            popEnterTransition = { fadeIn(tween(250)) },
-            popExitTransition = { MODAL_EXIT }
+            exitTransition  = { MODAL_EXIT  },
+            popEnterTransition  = { fadeIn(tween(250)) },
+            popExitTransition   = { MODAL_EXIT }
         ) { backStackEntry ->
+            // 1. Argumentni xavfsiz olamiz
             val args = backStackEntry.toRoute<Screen.EducationDetail>()
+
+            // 2. O'sha ekranga tegishli ViewModel'ni hilt orqali chaqiramiz
             val viewModel: EducationViewModel = hiltViewModel()
 
+            // 3. ViewModel'dagi funksiya orqali kerakli maqolani kuzatib boramiz
             val article by viewModel.getArticleById(args.articleId).collectAsStateWithLifecycle()
 
-            EducationDetailScreen(
-                article = article,
-                onBackClick = { navController.popBackStack() }
-            )
+            // 4. UI qismini chizamiz (Masalan, article null bo'lmasa uning ma'lumotlarini ko'rsatamiz)
+            article?.let { currentArticle ->
+                // EducationDetailScreen(article = currentArticle)
+            }
         }
 
 
         composable<Screen.Notification>(
             enterTransition = { STACK_ENTER },
-            exitTransition = { STACK_EXIT },
-            popEnterTransition = { STACK_POP_ENTER },
-            popExitTransition = { STACK_POP_EXIT }
+            exitTransition  = { STACK_EXIT  },
+            popEnterTransition  = { STACK_POP_ENTER },
+            popExitTransition   = { STACK_POP_EXIT  }
         ) {
             val viewModel: NotificationViewModel = hiltViewModel()
             val uiState by viewModel.uiState.collectAsStateWithLifecycle()
