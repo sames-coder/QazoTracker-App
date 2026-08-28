@@ -10,6 +10,7 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInVertically
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
@@ -86,6 +87,7 @@ fun TopBar(
     }
 }
 
+
 @Composable
 fun PremiumBackButton(
     onClick: () -> Unit,
@@ -98,7 +100,7 @@ fun PremiumBackButton(
     val interactionSource = remember { MutableInteractionSource() }
     val isPressed by interactionSource.collectIsPressedAsState()
 
-    // Professional bosilish (scale) animatsiyasi
+    // Bosilish (scale) animatsiyasi
     val scale by animateFloatAsState(
         targetValue = if (isPressed) 0.82f else 1f,
         animationSpec = spring(
@@ -108,13 +110,37 @@ fun PremiumBackButton(
         label = "back_button_scale"
     )
 
-    // O'lcham va bosish zonalari to'g'ri tartibda terildi
+    // Bosilganda soya biroz "botadi" — chuqurlik hissi beradi
+    val shadowElevation by animateDpAsState(
+        targetValue = if (isPressed) 2.dp else 10.dp,
+        animationSpec = tween(150),
+        label = "back_button_shadow"
+    )
+
     Box(
         modifier = modifier
-            .size(40.dp) // Aniq o'lcham
+            .size(40.dp)
             .scale(scale)
+            .shadow(
+                elevation = shadowElevation,
+                shape = CircleShape,
+                ambientColor = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.15f),
+                spotColor = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.15f)
+            )
             .clip(CircleShape)
-            .background(MaterialTheme.colorScheme.surface)
+            .background(
+                brush = Brush.verticalGradient(
+                    colors = listOf(
+                        MaterialTheme.colorScheme.surface,
+                        MaterialTheme.colorScheme.surface
+                    )
+                )
+            )
+            .border(
+                width = 0.5.dp,
+                color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f),
+                shape = CircleShape
+            )
             .clickable(
                 interactionSource = interactionSource,
                 indication = ripple(bounded = true, color = MaterialTheme.colorScheme.primary),
@@ -124,7 +150,7 @@ fun PremiumBackButton(
                 isEnabled = false
                 onClick()
                 scope.launch {
-                    delay(400) // Double-click oldini olish uchun debounce
+                    delay(400)
                     isEnabled = true
                 }
             },
@@ -133,17 +159,16 @@ fun PremiumBackButton(
         Icon(
             painter = painterResource(id = R.drawable.back),
             contentDescription = "Back",
-            modifier = Modifier.size(26.dp),
-            tint = MaterialTheme.colorScheme.onSurface.copy(0.4f)
+            modifier = Modifier.size(22.dp),
+            tint = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.65f)
         )
     }
 }
-
 // ─────────────────────────────────────────────────────────────────────────────
 //  PremiumActionButton — Badge qo'llab-quvvatlovchi action tugma
 // ─────────────────────────────────────────────────────────────────────────────
 @Composable
-private fun PremiumActionButton(action: TopBarAction) {
+fun PremiumActionButton(action: TopBarAction) {
     val interactionSource = remember { MutableInteractionSource() }
     val isPressed by interactionSource.collectIsPressedAsState()
 

@@ -44,6 +44,6 @@ class EducationRepositoryImpl @Inject constructor(
     }
 
     private companion object {
-        const val BIN_ID = "6a873c57f5f4af5e292de2d6"
+        const val BIN_ID = "6a8af6dada38895dfe06e605"
     }
 }

@@ -10,9 +10,12 @@ import dev.samandar.education.presentation.mvi.EducationIntent
 import dev.samandar.education.presentation.mvi.EducationState
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.receiveAsFlow
+import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import javax.inject.Inject
@@ -24,7 +27,6 @@ class EducationViewModel @Inject constructor(
 
     private val _state = MutableStateFlow(EducationState())
     val state: StateFlow<EducationState> = _state.asStateFlow()
-
     private val _effect = Channel<EducationEffect>(Channel.BUFFERED)
     val effect = _effect.receiveAsFlow()
 
@@ -39,7 +41,6 @@ class EducationViewModel @Inject constructor(
             is EducationIntent.ArticleClicked -> onArticleClicked(intent.articleId)
         }
     }
-
     private fun loadArticles(isRetry: Boolean) {
         viewModelScope.launch {
             _state.update {
@@ -61,20 +62,21 @@ class EducationViewModel @Inject constructor(
                     _state.update {
                         it.copy(isLoading = false, isRefreshing = false, error = message)
                     }
-                    if (it_articlesNotEmpty()) {
+                    if (_state.value.articles.isNotEmpty()) {
                         _effect.send(EducationEffect.ShowError(message))
                     }
                 }
         }
     }
-
-    // Ma'lum bir ID bo'yicha maqolani state'dan topib beruvchi funksiya
     fun getArticleById(articleId: String): StateFlow<Article?> {
-        return MutableStateFlow(_state.value.articles.find { it.id == articleId }).asStateFlow()
+        return _state
+            .map { state -> state.articles.find { it.id == articleId } }
+            .stateIn(
+                scope = viewModelScope,
+                started = SharingStarted.WhileSubscribed(5_000),
+                initialValue = _state.value.articles.find { it.id == articleId }
+            )
     }
-
-    private fun it_articlesNotEmpty(): Boolean = _state.value.articles.isNotEmpty()
-
     private fun onArticleClicked(articleId: String) {
         val article = _state.value.articles.find { it.id == articleId }
 
