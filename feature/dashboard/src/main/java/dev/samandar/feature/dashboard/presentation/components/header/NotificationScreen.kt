@@ -25,6 +25,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import dev.samandar.core.designsystem.motion.QazoScreenReveal
 
 
 enum class NotificationType {
@@ -83,11 +84,12 @@ fun NotificationScreen(
         },
         modifier = modifier.fillMaxSize()
     ) { paddingValues ->
-        Column(
+        QazoScreenReveal(
             modifier = Modifier
                 .fillMaxSize()
-                .padding(paddingValues)
+                .padding(paddingValues),
         ) {
+            Column(modifier = Modifier.fillMaxSize()) {
 
             // Faqat muvaffaqiyatli yuklanganda TabRow va kontentni ko'rsatamiz
             when (uiState) {
@@ -160,6 +162,7 @@ fun NotificationScreen(
                         }
                     }
                 }
+            }
             }
         }
     }

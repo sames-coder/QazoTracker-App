@@ -133,7 +133,7 @@ private fun AddButton(onClick: () -> Unit) {
     val scale by animateFloatAsState(
         targetValue = if (isPressed) 0.86f else 1f,
         animationSpec = spring(
-            dampingRatio = Spring.DampingRatioMediumBouncy,
+            dampingRatio = Spring.DampingRatioNoBouncy,
             stiffness = Spring.StiffnessHigh,
         ),
         label = "addBtnScale",

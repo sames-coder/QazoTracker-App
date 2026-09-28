@@ -16,9 +16,7 @@ import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectTapGestures
-import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -62,7 +60,6 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.PathMeasure
-import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.drawscope.Stroke
@@ -123,18 +120,18 @@ fun MonthlyQazoWaveCard(
         ) { type ->
             when (type) {
                 ContentType.LOADING -> WaveSkeletonContent()
-                ContentType.ERROR   -> WaveErrorContent(uiState.errorMessage.orEmpty(), onRetry)
+                ContentType.ERROR -> WaveErrorContent(uiState.errorMessage.orEmpty(), onRetry)
                 ContentType.SUCCESS -> uiState.monthlyStats?.let { stats ->
                     MonthSuccessContent(
-                        monthStart        = stats.monthStart,
-                        dailyProgress     = stats.dailyProgress,
-                        monthOffset       = uiState.monthOffset,
-                        canGoForward      = uiState.canGoForward,
-                        canGoBack         = uiState.canGoBack,
+                        monthStart = stats.monthStart,
+                        dailyProgress = stats.dailyProgress,
+                        monthOffset = uiState.monthOffset,
+                        canGoForward = uiState.canGoForward,
+                        canGoBack = uiState.canGoBack,
                         isAtEarliestMonth = uiState.isAtFocusMonth,   // ✅ QO'SHILDI
-                        onPreviousMonth   = onPreviousMonth,
-                        onNextMonth       = onNextMonth,
-                        onCurrentMonth    = onCurrentMonth,
+                        onPreviousMonth = onPreviousMonth,
+                        onNextMonth = onNextMonth,
+                        onCurrentMonth = onCurrentMonth,
                     )
                 }
             }
@@ -162,25 +159,28 @@ private fun MonthSuccessContent(
     Column(Modifier.padding(18.dp)) {
 
         MonthHeader(
-            monthStart        = monthStart,
-            monthOffset       = monthOffset,
-            canGoForward      = canGoForward,
-            canGoBack         = canGoBack,
+            monthStart = monthStart,
+            monthOffset = monthOffset,
+            canGoForward = canGoForward,
+            canGoBack = canGoBack,
             isAtEarliestMonth = isAtEarliestMonth,   // ✅ QO'SHILDI
-            onPrevious        = onPreviousMonth,
-            onNext             = onNextMonth,
-            onCurrentMonth     = onCurrentMonth,
+            onPrevious = onPreviousMonth,
+            onNext = onNextMonth,
+            onCurrentMonth = onCurrentMonth,
         )
 
         Spacer(Modifier.height(16.dp))
 
         WaveChartSection(
-            monthStart    = monthStart,
+            monthStart = monthStart,
             dailyProgress = dailyProgress,
         )
 
         Spacer(Modifier.height(12.dp))
-        HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(0.5f), thickness = 0.5.dp)
+        HorizontalDivider(
+            color = MaterialTheme.colorScheme.outlineVariant.copy(0.5f),
+            thickness = 0.5.dp
+        )
         Spacer(Modifier.height(10.dp))
 
         Row(
@@ -276,6 +276,7 @@ private fun colorFor(status: DayStatus): Color = when (status) {
     DayStatus.MISSED -> StatColors.NotRead
     DayStatus.NONE -> StatColors.Future
 }
+
 @Composable
 private fun WaveChartSection(
     monthStart: LocalDate,
@@ -310,7 +311,10 @@ private fun WaveChartSection(
     LaunchedEffect(points) {
         reveal.snapTo(0f)
         if (points.size > 1) {
-            reveal.animateTo(1f, tween(durationMillis = 240 + points.size * 24, easing = FastOutSlowInEasing))
+            reveal.animateTo(
+                1f,
+                tween(durationMillis = 240 + points.size * 24, easing = FastOutSlowInEasing)
+            )
         } else {
             reveal.snapTo(1f)
         }
@@ -327,7 +331,12 @@ private fun WaveChartSection(
     LaunchedEffect(pressedIndex) {
         if (pressedIndex != -1) {
             activeIndex = pressedIndex
-            launch { tooltipScale.animateTo(1f, spring(Spring.DampingRatioMediumBouncy, Spring.StiffnessMedium)) }
+            launch {
+                tooltipScale.animateTo(
+                    1f,
+                    spring(Spring.DampingRatioNoBouncy, Spring.StiffnessMedium)
+                )
+            }
             tooltipAlpha.animateTo(1f, tween(130, easing = FastOutSlowInEasing))
         } else if (activeIndex != -1) {
             launch { tooltipScale.animateTo(0.86f, tween(110)) }
@@ -365,7 +374,10 @@ private fun WaveChartSection(
                             val nearest = nearestIndex?.let { i ->
                                 val px = points[i].xFraction * w
                                 val py = topPaddingPx + points[i].yFraction * chartH
-                                val dist = hypot((tapOffset.x - px).toDouble(), (tapOffset.y - py).toDouble())
+                                val dist = hypot(
+                                    (tapOffset.x - px).toDouble(),
+                                    (tapOffset.y - py).toDouble()
+                                )
                                 if (dist <= hitRadiusPx) i else null
                             }
                             if (nearest != null) {
@@ -400,7 +412,8 @@ private fun WaveChartSection(
             val n = points.size
             val segmentCount = (n - 1).coerceAtLeast(0)
             val globalProgress = reveal.value * segmentCount
-            val currentSegmentIndex = globalProgress.toInt().coerceIn(0, (segmentCount - 1).coerceAtLeast(0))
+            val currentSegmentIndex =
+                globalProgress.toInt().coerceIn(0, (segmentCount - 1).coerceAtLeast(0))
             val currentSegmentProgress = (globalProgress - currentSegmentIndex).coerceIn(0f, 1f)
 
             for (i in 0 until segmentCount) {
@@ -494,13 +507,19 @@ private fun WaveChartSection(
             val bounds = canvasBoundsInWindow
             if (bounds != null && canvasSizePx.width > 0) {
                 val point = points[activeIndex]
-                val chartH = (canvasSizePx.height - topPaddingPx - bottomPaddingPx).coerceAtLeast(1f)
+                val chartH =
+                    (canvasSizePx.height - topPaddingPx - bottomPaddingPx).coerceAtLeast(1f)
                 val anchorX = bounds.left + point.xFraction * canvasSizePx.width
                 val anchorY = bounds.top + topPaddingPx + point.yFraction * chartH
                 val anchorRect = Rect(anchorX - 4f, anchorY - 4f, anchorX + 4f, anchorY + 4f)
 
                 Popup(
-                    popupPositionProvider = remember(anchorRect) { WaveTooltipPositionProvider(anchorRect, gapPx) },
+                    popupPositionProvider = remember(anchorRect) {
+                        WaveTooltipPositionProvider(
+                            anchorRect,
+                            gapPx
+                        )
+                    },
                     properties = PopupProperties(
                         focusable = false,
                         dismissOnBackPress = false,
@@ -525,7 +544,8 @@ private fun WaveChartSection(
     Spacer(Modifier.height(4.dp))
 
     Row(Modifier.fillMaxWidth()) {
-        val labelDays = (1..daysInMonth step 5).toList().let { if (it.last() != daysInMonth) it + daysInMonth else it }
+        val labelDays = (1..daysInMonth step 5).toList()
+            .let { if (it.last() != daysInMonth) it + daysInMonth else it }
         labelDays.forEach { d ->
             val fraction = if (daysInMonth <= 1) 0f else (d - 1) / (daysInMonth - 1f)
             Text(
@@ -694,7 +714,10 @@ private fun TooltipNamozList(
                 verticalAlignment = Alignment.CenterVertically,
                 modifier = Modifier.padding(vertical = 1.5.dp),
             ) {
-                Box(Modifier.size(4.dp).clip(CircleShape).background(color.copy(0.6f)))
+                Box(Modifier
+                    .size(4.dp)
+                    .clip(CircleShape)
+                    .background(color.copy(0.6f)))
                 Spacer(Modifier.width(5.dp))
                 Text(
                     name,
@@ -714,7 +737,10 @@ private fun TooltipNamozList(
 @Composable
 private fun LegendDot(color: Color, label: String) {
     Row(verticalAlignment = Alignment.CenterVertically) {
-        Box(Modifier.size(7.dp).clip(CircleShape).background(color))
+        Box(Modifier
+            .size(7.dp)
+            .clip(CircleShape)
+            .background(color))
         Spacer(Modifier.width(4.dp))
         Text(
             label,
@@ -735,17 +761,32 @@ private fun WaveSkeletonContent() {
     val alpha by transition.animateFloat(
         initialValue = 0.28f,
         targetValue = 0.7f,
-        animationSpec = infiniteRepeatable(tween(700, easing = FastOutSlowInEasing), RepeatMode.Reverse),
+        animationSpec = infiniteRepeatable(
+            tween(700, easing = FastOutSlowInEasing),
+            RepeatMode.Reverse
+        ),
         label = "sk_a",
     )
     val sh = MaterialTheme.colorScheme.outlineVariant.copy(alpha * 0.45f)
 
     Column(Modifier.padding(18.dp)) {
-        Box(Modifier.width(160.dp).height(15.dp).clip(RoundedCornerShape(7.dp)).background(sh))
+        Box(Modifier
+            .width(160.dp)
+            .height(15.dp)
+            .clip(RoundedCornerShape(7.dp))
+            .background(sh))
         Spacer(Modifier.height(5.dp))
-        Box(Modifier.width(90.dp).height(11.dp).clip(RoundedCornerShape(7.dp)).background(sh))
+        Box(Modifier
+            .width(90.dp)
+            .height(11.dp)
+            .clip(RoundedCornerShape(7.dp))
+            .background(sh))
         Spacer(Modifier.height(20.dp))
-        Box(Modifier.fillMaxWidth().height(120.dp).clip(RoundedCornerShape(10.dp)).background(sh))
+        Box(Modifier
+            .fillMaxWidth()
+            .height(120.dp)
+            .clip(RoundedCornerShape(10.dp))
+            .background(sh))
     }
 }
 
@@ -756,7 +797,9 @@ private fun WaveSkeletonContent() {
 @Composable
 private fun WaveErrorContent(message: String, onRetry: () -> Unit) {
     Column(
-        Modifier.fillMaxWidth().padding(26.dp),
+        Modifier
+            .fillMaxWidth()
+            .padding(26.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {

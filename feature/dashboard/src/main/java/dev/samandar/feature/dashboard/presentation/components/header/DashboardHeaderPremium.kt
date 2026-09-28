@@ -42,6 +42,11 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import dev.samandar.core.designsystem.theme.LightSecondary
 import dev.samandar.feature.dashboard.R
+import kotlinx.coroutines.CoroutineName
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+
 
 @Composable
 fun DashboardHeaderPremium(
@@ -66,7 +71,7 @@ fun DashboardHeaderPremium(
         Row(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.SpaceBetween,
-            verticalAlignment = Alignment.Top, // ← YECHIM #4: ikkalasi ham yuqoridan boshlanadi, optik markaz to'g'ri chiqadi
+            verticalAlignment = Alignment.Top,
         ) {
             Row(
                 verticalAlignment = Alignment.CenterVertically,
@@ -107,11 +112,10 @@ fun DashboardHeaderPremium(
                         overflow = TextOverflow.Ellipsis,
                     )
                 }
-
             }
             Row(
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
                 GlassmorphicStreakChip(streakDays, isStreakActive)
                 NotificationButton(notificationCount, onNotificationClick)
@@ -133,7 +137,6 @@ fun PremiumSubtitleBadge(
     subtitleText: String,
     modifier: Modifier = Modifier,
 ) {
-    // Matn o'zgarganda silliq animatsiya bilan almashadi
     AnimatedContent(
         targetState = subtitleText,
         transitionSpec = {
@@ -243,7 +246,7 @@ private fun NotificationButton(count: Int, onClick: () -> Unit) {
     val haptic = LocalHapticFeedback.current
     val scale by animateFloatAsState(
         targetValue = if (isPressed) 0.92f else 1f,
-        animationSpec = spring(Spring.DampingRatioMediumBouncy, Spring.StiffnessHigh),
+        animationSpec = spring(Spring.DampingRatioNoBouncy, Spring.StiffnessHigh),
         label = "bellScale",
     )
 
@@ -263,7 +266,7 @@ private fun NotificationButton(count: Int, onClick: () -> Unit) {
             Icon(
                 painter = painterResource(R.drawable.notification_ic),
                 contentDescription = stringResource(R.string.dashboard_notifications_description),
-                tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(0.8f),
+                tint = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.size(23.dp),
             )
         }
@@ -277,7 +280,7 @@ private fun SettingsButton(onClick: () -> Unit) {
     val haptic = LocalHapticFeedback.current
     val scale by animateFloatAsState(
         targetValue = if (isPressed) 0.92f else 1f,
-        animationSpec = spring(Spring.DampingRatioMediumBouncy, Spring.StiffnessHigh),
+        animationSpec = spring(Spring.DampingRatioNoBouncy, Spring.StiffnessHigh),
         label = "settingsScale",
     )
 
@@ -291,7 +294,7 @@ private fun SettingsButton(onClick: () -> Unit) {
             },
         shape = CircleShape,
         shadowElevation = 0.dp,
-        color = MaterialTheme.colorScheme.surface.copy(0.8f),
+        color = MaterialTheme.colorScheme.surface,
     ) {
         Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
             Icon(

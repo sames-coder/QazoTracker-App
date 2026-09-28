@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
 <full-backup-content>
-<!-- DataStore fayllarini backup dan chiqaramiz -->
-<exclude domain="file" path="datastore/"/>
+    <!-- Room va DataStore standart tarzda backup qilinadi. Cache/no-backup kataloglari
+         Android tomonidan avtomatik chiqarib tashlanadi. -->
 </full-backup-content>

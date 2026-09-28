@@ -14,7 +14,6 @@ import androidx.compose.material3.SnackbarHostState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.SideEffect
-import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -27,6 +26,7 @@ import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.unit.dp
 import androidx.core.view.WindowCompat
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.work.ExistingPeriodicWorkPolicy
 import androidx.work.PeriodicWorkRequestBuilder
 import androidx.work.WorkManager
@@ -69,11 +69,11 @@ class MainActivity : ComponentActivity() {
         initMidnightScheduler()
 
         setContent {
-            val isDarkMode by userPreferences.isDarkMode.collectAsState(initial = false)
+            val isDarkMode by userPreferences.isDarkMode.collectAsStateWithLifecycle(initialValue = false)
             val isOnboardingCompleted by userPreferences.isOnboardingCompleted
-                .collectAsState(initial = null)
+                .collectAsStateWithLifecycle(initialValue = null)
 
-            val dashboardState by dashboardViewModel.uiState.collectAsState()
+            val dashboardState by dashboardViewModel.uiState.collectAsStateWithLifecycle()
 
             val snackbarHostState = remember { SnackbarHostState() }
             val haptic = LocalHapticFeedback.current
@@ -148,8 +148,6 @@ private fun SystemBarColorEffect(isDarkMode: Boolean) {
     } else {
         LightBackground.toArgb()
     }
-
-    // 2. NavigationBar uchun Surface ranglari
     val navigationBarColor = if (isDarkMode) {
         DarkSurface.toArgb()
     } else {
@@ -159,11 +157,9 @@ private fun SystemBarColorEffect(isDarkMode: Boolean) {
     SideEffect {
         val activity = view.context as Activity
 
-        // System bar'larga tegishli ranglarni o'rnatish
         activity.window.statusBarColor = statusBarColor
         activity.window.navigationBarColor = navigationBarColor
 
-        // Icon va soatlar ko'rinishi (Light mode bo'lsa qora, Dark mode bo'lsa oq ikonkalar)
         WindowCompat.getInsetsController(activity.window, view).apply {
             isAppearanceLightStatusBars = !isDarkMode
             isAppearanceLightNavigationBars = !isDarkMode

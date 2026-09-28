@@ -11,6 +11,10 @@ interface QazoDao {
     @Query("SELECT * FROM qazo_namozlari ORDER BY namoz_type ASC")
     fun getAllQazoFlow(): Flow<List<QazoEntity>>
 
+    /** Backup uchun reaktiv bo'lmagan to'liq nusxa. */
+    @Query("SELECT * FROM qazo_namozlari ORDER BY namoz_type ASC")
+    suspend fun getAllQazos(): List<QazoEntity>
+
     @Query("SELECT * FROM qazo_namozlari WHERE namoz_type = :type LIMIT 1")
     suspend fun getByType(type: NamozType): QazoEntity?
 
@@ -19,6 +23,9 @@ interface QazoDao {
 
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun insertQazoList(list: List<QazoEntity>)
+
+    @Query("DELETE FROM qazo_namozlari")
+    suspend fun clearAll()
 
     // ── KUNLIK REJA (CHECKLIST) MANTIG'I ──────────────────────────────────────
 

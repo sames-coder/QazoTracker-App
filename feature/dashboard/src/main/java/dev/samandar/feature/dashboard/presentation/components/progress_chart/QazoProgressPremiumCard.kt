@@ -3,6 +3,7 @@ package dev.samandar.feature.dashboard.presentation.components.progress_chart
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.*
@@ -40,13 +41,16 @@ fun QazoCircularProgressCard(
 
     Card(
         modifier = modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(24.dp),
+        shape = RoundedCornerShape(26.dp),
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.22f)),
     ) {
-        Row(
-            modifier = Modifier.padding(24.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
+        Column(modifier = Modifier.padding(20.dp)) {
+            Text("Qazo progressi", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+            Spacer(Modifier.height(3.dp))
+            Text("Har bir ado qilingan namoz rejangizni yakunga yaqinlashtiradi.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Spacer(Modifier.height(18.dp))
+            Row(verticalAlignment = Alignment.CenterVertically) {
             // Chap tomon: Chart
             Box(contentAlignment = Alignment.Center, modifier = Modifier.size(100.dp)) {
                 Canvas(modifier = Modifier.fillMaxSize()) {
@@ -82,11 +86,12 @@ fun QazoCircularProgressCard(
 
             // O'ng tomon: Ma'lumotlar
             Column {
-                Text("Qazo Progress", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 16.sp)
-                Text("$totalRead / $total", style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Bold,fontSize = 20.sp)
+                Text("Ado etilgan", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Text("$totalRead / $total", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
                 Spacer(modifier = Modifier.height(8.dp))
-                Text("Tahminiy yakun:", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.outline)
-                Text(predictedDate, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold, color = MaterialTheme.colorScheme.primary)
+                Text("Taxminiy yakun", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Text(predictedDate, style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.SemiBold, color = MaterialTheme.colorScheme.primary)
+            }
             }
         }
     }

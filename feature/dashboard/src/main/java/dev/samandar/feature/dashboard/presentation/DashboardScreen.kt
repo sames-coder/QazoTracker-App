@@ -2,23 +2,13 @@ package dev.samandar.feature.dashboard.presentation
 
 import EstimatedFinishContent
 import TotalQazoContent
-import android.annotation.SuppressLint
-import androidx.compose.animation.Crossfade
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.LocalOverscrollConfiguration
 import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.WindowInsets
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.statusBars
-import androidx.compose.foundation.layout.statusBarsPadding
-import androidx.compose.foundation.layout.windowInsetsTopHeight
+import androidx.compose.foundation.border
+import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
@@ -26,25 +16,31 @@ import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
-import androidx.compose.runtime.collectAsState
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.BlurredEdgeTreatment
-import androidx.compose.ui.draw.blur
-import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
-import androidx.navigation.NavHostController
+import dev.chrisbanes.haze.HazeState
+import dev.chrisbanes.haze.HazeStyle
+import dev.chrisbanes.haze.HazeTint
+import dev.chrisbanes.haze.haze
+import dev.chrisbanes.haze.hazeChild
+import dev.chrisbanes.haze.materials.ExperimentalHazeMaterialsApi
 import dev.samandar.core.designsystem.component.dialogs.PremiumDialog
 import dev.samandar.core.designsystem.component.snackbar.LocalSnackbarController
-import dev.samandar.core.model.NamozType
+import dev.samandar.core.designsystem.motion.QazoScreenReveal
 import dev.samandar.feature.dashboard.presentation.components.HeroCountdownCard
 import dev.samandar.feature.dashboard.presentation.components.MotivationCard
 import dev.samandar.feature.dashboard.presentation.components.header.DashboardHeaderPremium
@@ -53,16 +49,14 @@ import dev.samandar.feature.dashboard.presentation.components.total_players.Toda
 import kotlinx.coroutines.launch
 import kotlin.math.min
 
-@SuppressLint("UnusedCrossfadeTargetStateParameter")
 @Composable
 fun DashboardScreen(
     viewModel: DashboardViewModel = hiltViewModel(),
-    navController: NavHostController,
     onProfileClick: () -> Unit,
     onNotificationClick: () -> Unit = {},
     onNamozVaqtiClick: () -> Unit = {},
 ) {
-    val state by viewModel.uiState.collectAsState()
+    val state by viewModel.uiState.collectAsStateWithLifecycle()
     val snackbarHostState = remember { SnackbarHostState() }
 
     Scaffold(
@@ -70,34 +64,25 @@ fun DashboardScreen(
         containerColor = MaterialTheme.colorScheme.background,
         contentWindowInsets = WindowInsets(0, 0, 0, 0)
     ) { paddingValues ->
-        Crossfade(
-            targetState = state.isLoading,
-            label = "loadingTransition",
-            modifier = Modifier.padding(bottom = paddingValues.calculateBottomPadding()),
-        ) {
+        // Crossfade bu yerda ikki og'ir Dashboard daraxtini bir vaqtda compose
+        // qilardi. State ichidagi cardlar o'z qiymatini silliq yangilaydi, shuning
+        // uchun bitta daraxt jank xavfini sezilarli kamaytiradi.
+        Box(modifier = Modifier.padding(bottom = paddingValues.calculateBottomPadding())) {
             DashboardContent(
                 state = state,
-                snackbarHostState = snackbarHostState,
-                onMarkDone = { type -> viewModel.onMarkDone(type) },
-                onUndo = { type -> viewModel.onUndo(type) },
                 onProfileClick = onProfileClick,
                 viewModel = viewModel,
-                onNotificationClick = {
-                    onNotificationClick()
-                },
-                onNamozVaqtiClick = onNamozVaqtiClick
+                onNotificationClick = onNotificationClick,
+                onNamozVaqtiClick = onNamozVaqtiClick,
             )
         }
     }
 }
 
-@OptIn(ExperimentalFoundationApi::class)
+@OptIn(ExperimentalFoundationApi::class, ExperimentalHazeMaterialsApi::class)
 @Composable
 private fun DashboardContent(
     state: DashboardUiState,
-    snackbarHostState: SnackbarHostState,
-    onMarkDone: (NamozType) -> Unit,
-    onUndo: (NamozType) -> Unit,
     onProfileClick: () -> Unit,
     onNamozVaqtiClick: () -> Unit,
     onNotificationClick: () -> Unit,
@@ -107,81 +92,93 @@ private fun DashboardContent(
     val scope = rememberCoroutineScope()
     val snackbar = LocalSnackbarController.current
 
+    val hazeState = remember { HazeState() }
+
     var showTotalQazoDialog by remember { mutableStateOf(false) }
     var showEstimatedFinishDialog by remember { mutableStateOf(false) }
+    var contentVisible by rememberSaveable { mutableStateOf(false) }
+
+    LaunchedEffect(Unit) { contentVisible = true }
 
     CompositionLocalProvider(LocalOverscrollConfiguration provides null) {
         Box(modifier = Modifier.fillMaxSize()) {
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .background(
+                        Brush.verticalGradient(
+                            listOf(
+                                MaterialTheme.colorScheme.primary.copy(alpha = 0.07f),
+                                MaterialTheme.colorScheme.background,
+                                MaterialTheme.colorScheme.background,
+                            )
+                        )
+                    )
+            )
 
             Column(
                 modifier = Modifier
                     .fillMaxSize()
                     .verticalScroll(scroll)
                     .padding(horizontal = 20.dp)
+                    .haze(hazeState)
             ) {
                 Spacer(Modifier.windowInsetsTopHeight(WindowInsets.statusBars))
                 Spacer(Modifier.height(85.dp))
 
-                HeroCountdownCard(
-                    prayerName = state.nextPrayerName,
-                    countdown = state.nextPrayerCountdown,
-                    currentPrayerProgress = state.currentPrayerProgress,
-                    startTimeStr = state.currentPrayerStart,
-                    endTimeStr = state.nextPrayerEnd,
-                    locationName = state.locationName,
-                    prayerTimes = state.heroPrayerTimes,
-                    activePrayerKey = state.activePrayerKey,
-                    click = { onNamozVaqtiClick() },
-                )
+
+                DashboardReveal(visible = contentVisible, index = 0) {
+                    HeroCountdownCard(
+                        prayerName = state.nextPrayerName,
+                        countdown = state.nextPrayerCountdown,
+                        currentPrayerProgress = state.currentPrayerProgress,
+                        startTimeStr = state.currentPrayerStart,
+                        endTimeStr = state.nextPrayerEnd,
+                        locationName = state.locationName,
+                        prayerTimes = state.heroPrayerTimes,
+                        activePrayerKey = state.activePrayerKey,
+                        click = onNamozVaqtiClick,
+                    )
+                }
 
                 Spacer(Modifier.height(16.dp))
 
-                MotivationCard(
-                    completed = state.todayCompleted,
-                    target = state.dailyTarget,
-                )
+                DashboardReveal(visible = contentVisible, index = 1) {
+                    MotivationCard(completed = state.todayCompleted, target = state.dailyTarget)
+                }
 
-                /*Spacer(Modifier.height(14.dp))
-
-
-                DashboardStatsRow(
-                    totalQazo = state.totalRemaining,
-                    remainingDays = state.estimatedFinishYear,
-                    onTotalClick = {
-                        //showTotalQazoDialog = true
-                    },
-                    onFinishClick = {
-                        //showEstimatedFinishDialog = true
-                    }
-                )
-*/
                 Spacer(Modifier.height(14.dp))
 
-                TodayPrayersCard(
-                    rows = state.todayPrayerRows,
-                    onToggle = { type, completed ->
-                        viewModel.onToggleTodayPrayer(type, completed)
 
-                        scope.launch {
-                            val message = if (completed) {
-                                "Bugungi ${type.displayNameUz} namozi ado etildi"
-                            } else {
-                                "Bugungi ${type.displayNameUz} namozi bekor qilindi"
+                DashboardReveal(visible = contentVisible, index = 2) {
+                    TodayPrayersCard(
+                        rows = state.todayPrayerRows,
+                        onToggle = { type, completed ->
+                            viewModel.onToggleTodayPrayer(type, completed)
+
+                            scope.launch {
+                                val message = if (completed) {
+                                    "Bugungi ${type.displayNameUz} namozi ado etildi"
+                                } else {
+                                    "Bugungi ${type.displayNameUz} namozi bekor qilindi"
+                                }
+                                snackbar.show(message)
                             }
-                            snackbar.show(message)
-                        }
-                    },
-                    rakatProvider = { type -> viewModel.getRakatForType(type) }
-                )
+                        },
+                        rakatProvider = viewModel::getRakatForType,
+                    )
+                }
 
 
                 Spacer(Modifier.height(16.dp))
 
-                QazoCircularProgressCard(
-                    totalRemaining = state.totalRemaining,
-                    totalRead = state.totalRead,
-                    predictedDate = state.estimatedFinishYear
-                )
+                DashboardReveal(visible = contentVisible, index = 3) {
+                    QazoCircularProgressCard(
+                        totalRemaining = state.totalRemaining,
+                        totalRead = state.totalRead,
+                        predictedDate = state.estimatedFinishYear,
+                    )
+                }
                 Spacer(Modifier.height(16.dp))
 
             }
@@ -191,7 +188,16 @@ private fun DashboardContent(
                 streakDays = state.streakDays,
                 isStreakActive = state.isStreakActive,
                 onProfileClick = onProfileClick,
-                onNotificationClick = { onNotificationClick() }
+                onNotificationClick = { onNotificationClick() },
+                modifier = Modifier
+                    .hazeChild(
+                        state = hazeState,
+                        style = HazeStyle(
+                            blurRadius = 40.dp,
+                            tint = HazeTint(MaterialTheme.colorScheme.background.copy(0.5f)),
+                            noiseFactor = 0.2f
+                        )
+                    )
             )
         }
     }
@@ -219,6 +225,19 @@ private fun DashboardContent(
     }
 }
 
+@Composable
+private fun DashboardReveal(
+    visible: Boolean,
+    index: Int,
+    content: @Composable () -> Unit,
+) {
+    QazoScreenReveal(
+        index = index,
+        visible = visible,
+        content = content,
+    )
+}
+
 
 @Composable
 fun BlurTopBar(
@@ -238,22 +257,12 @@ fun BlurTopBar(
             .fillMaxWidth()
 
     ) {
-        // Scroll bo'lganda sekin-asta quyuqlashuvchi effekt (ixtiyoriy)
         Box(
             modifier = Modifier
                 .matchParentSize()
                 .graphicsLayer { this.alpha = alpha }
-                .background(
-                    Brush.verticalGradient(
-                        colors = listOf(
-                            MaterialTheme.colorScheme.background.copy(alpha = 0.88f),
-                            MaterialTheme.colorScheme.background.copy(alpha = 0.85f),
-                        )
-                    )
-                )
+                .background(MaterialTheme.colorScheme.background.copy(0.8f))
         )
-
-        // Topbar Kontenti
         DashboardHeaderPremium(
             userName = userName,
             streakDays = streakDays,
@@ -264,26 +273,3 @@ fun BlurTopBar(
         )
     }
 }
-
-/**
- * Shishasimon (Glassmorphism) effekt beruvchi Modifier
- */
-
-fun Modifier.glassmorphism(
-    backgroundColor: Color = Color(0xFF1E293B),
-    backgroundAlpha: Float = 0.40f,
-    blurRadius: Dp = 16.dp,
-): Modifier = this
-    .blur(
-        radius = blurRadius,
-        edgeTreatment = BlurredEdgeTreatment.Rectangle
-    )
-    // 3. Shaffof fon rangi
-    .background(
-        brush = Brush.verticalGradient(
-            colors = listOf(
-                backgroundColor.copy(alpha = backgroundAlpha + 0.10f),
-                backgroundColor.copy(alpha = backgroundAlpha),
-            )
-        )
-    )

@@ -29,10 +29,6 @@ import java.time.LocalDate
 import java.time.format.DateTimeFormatter
 import javax.inject.Inject
 
-// ─────────────────────────────────────────────────────────────────────────────
-// UI MODELLARI
-// ─────────────────────────────────────────────────────────────────────────────
-
 data class QazoRowState(
     val namozType: NamozType,
     val displayName: String,
@@ -53,7 +49,6 @@ data class DashboardUiState(
     val streakDays: Int = 0,
     val isStreakActive: Boolean = false,
 
-    // ── Hero Card uchun maydonlar ──
     val nextPrayerName: String = "",
     val nextPrayerCountdown: String = "--:--:--",
     val currentPrayerProgress: Float = 0f,
@@ -82,10 +77,6 @@ data class WeekDayUiState(
     val isToday: Boolean = false,
 )
 
-// ─────────────────────────────────────────────────────────────────────────────
-// VIEWMODEL IMPLEMENTATION
-// ─────────────────────────────────────────────────────────────────────────────
-
 @OptIn(ExperimentalCoroutinesApi::class)
 @HiltViewModel
 class DashboardViewModel @Inject constructor(
@@ -109,20 +100,6 @@ class DashboardViewModel @Inject constructor(
             kotlinx.coroutines.delay(60_000)
         }
     }
-
-    /**
-     * Reaktiv UI State Oqimi.
-     *
-     * 🔴 CRASH SABABI (tuzatildi): `userPreferences.selectedRegion` turi
-     * `Flow<UzbekRegion>` (enum obyekti), `Flow<String>` EMAS. Avvalgi kodda
-     * bu flow to'g'ridan-to'g'ri combine'ga berilib, natija massivida
-     * `args[6] as String` bilan cast qilinardi. UzbekRegion enum'ini String'ga
-     * cast qilish mumkin emas — bu runtime'da `ClassCastException` bilan
-     * ilovani qulatardi.
-     *
-     * ✅ Yechim: `.map { it.displayName() }` bilan combine'ga tushirishdan OLDIN
-     * String'ga o'giramiz. Shunda pastda `as String` xavfsiz ishlaydi.
-     */
 
     val uiState: StateFlow<DashboardUiState> = userPreferences.isOnboardingCompleted
         .flatMapLatest { completed ->
@@ -151,11 +128,6 @@ class DashboardViewModel @Inject constructor(
                                     val location = args[6] as String
 
                                     if (qazos.isEmpty()) {
-                                        // ✅ Onboarding tugagan, lekin DB hali
-                                        // to'lmagan bo'lishi mumkin — bu holat
-                                        // qisqa muddatli (race condition), shuning
-                                        // uchun bu yerda isLoading=true qoldirish
-                                        // to'g'ri, chunki tez orada to'ladi.
                                         DashboardUiState(isLoading = true)
                                     } else {
                                         buildUiState(
@@ -212,11 +184,6 @@ class DashboardViewModel @Inject constructor(
             }
         }
     }
-
-    // ─────────────────────────────────────────────────────────────────────────
-    // METRIKA VA UI HOLATINI QURISH
-    // ─────────────────────────────────────────────────────────────────────────
-
     private fun buildUiState(
         qazos: List<QazoEntity>,
         totalRemaining: Int,
@@ -345,9 +312,7 @@ class DashboardViewModel @Inject constructor(
     }
 }
 
-// ─────────────────────────────────────────────────────────────────────────────
-// EXTENSION FUNKSIYALAR
-// ─────────────────────────────────────────────────────────────────────────────
+
 
 fun NamozType.displayName(): String = when (this) {
     NamozType.BOMDOD -> "Bomdod"
@@ -386,16 +351,6 @@ fun NamozType.icon(): Int = when (this) {
     NamozType.VITR -> R.drawable.vitr2_ic
 }
 
-/**
- * `UzbekRegion` enum'ini foydalanuvchiga ko'rsatiladigan o'zbekcha nomga
- * o'giradi. ⚠️ `UzbekRegion` klassi menga ko'rsatilmagan — agar unda
- * allaqachon "displayName" yoki "uzName" kabi maydon bo'lsa, shu extension'ni
- * OLIB TASHLANG va to'g'ridan-to'g'ri o'shani ishlating:
- *   userPreferences.selectedRegion.map { it.uzName }
- *
- * Hozircha `region.key`dan (masalan "tashkent") chiroyli sarlavha yasaydi —
- * kamida crash bo'lmasligi uchun xavfsiz variant.
- */
 fun UzbekRegion.displayName(): String =
     this.key
         .replace('_', ' ')

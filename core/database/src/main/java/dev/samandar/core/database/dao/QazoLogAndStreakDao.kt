@@ -13,6 +13,15 @@ interface QazoLogAndStreakDao {
     @Insert(onConflict = OnConflictStrategy.IGNORE)
     suspend fun insertLog(log: QazoLogEntity)
 
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun insertLogs(logs: List<QazoLogEntity>)
+
+    @Query("SELECT * FROM qazo_logs ORDER BY id ASC")
+    suspend fun getAllLogs(): List<QazoLogEntity>
+
+    @Query("DELETE FROM qazo_logs")
+    suspend fun clearLogs()
+
 
     @Query("""
     SELECT * FROM qazo_logs 
@@ -31,6 +40,9 @@ interface QazoLogAndStreakDao {
 
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun updateStreak(streak: StreakEntity)
+
+    @Query("DELETE FROM streak")
+    suspend fun clearStreak()
 
     // ── ENG ASOSIY ATOMIK TRANZAKSIYA (BOSHIDAN YOKI OXIRIDAN O'QISH) ───────────
 

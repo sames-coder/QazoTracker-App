@@ -1,5 +1,6 @@
 package dev.samandar.feature.dashboard.presentation.components.progress_chart
 
+import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
 import androidx.compose.foundation.Canvas
@@ -70,7 +71,7 @@ fun DailyProgressChart(
 
     val todayProgress by animateFloatAsState(
         targetValue = if (todayTotal > 0) todayCompleted.toFloat() / todayTotal else 0f,
-        animationSpec = spring(dampingRatio = 0.8f, stiffness = 60f),
+        animationSpec = spring(dampingRatio = Spring.DampingRatioNoBouncy, stiffness = 60f),
         label = "todayProgress",
     )
 
@@ -224,7 +225,7 @@ private fun WeeklyBars(weekData: List<WeekDayData>) {
             val pct = if (day.total > 0) day.completed.toFloat() / day.total else 0f
             val animPct by animateFloatAsState(
                 targetValue = pct,
-                animationSpec = spring(dampingRatio = 0.8f, stiffness = 60f),
+                animationSpec = spring(dampingRatio = Spring.DampingRatioNoBouncy, stiffness = 60f),
                 label = "bar_${day.label}",
             )
 

@@ -5,3 +5,8 @@ plugins {
 android {
     namespace = "dev.samandar.feature.onboarding"
 }
+
+dependencies {
+    implementation(project(":feature:dashboard"))
+    implementation(libs.google.play.services.auth)
+}

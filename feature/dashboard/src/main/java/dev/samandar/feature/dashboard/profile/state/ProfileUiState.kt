@@ -8,6 +8,9 @@ data class ProfileUiState(
     // Identifikatsiya
     val userName: String = "Foydalanuvchi",
     val userEmail: String = "@qazotracker",
+    val userPhotoUrl: String = "",
+    val isGoogleDriveConnected: Boolean = false,
+    val userIsMale: Boolean = true,
     val appVersion: String = "1.0.0 (2026)",
 
     // Notifications (Switchlar)
@@ -24,9 +27,12 @@ data class ProfileUiState(
     // UI Status
     val isLoading: Boolean = false,
 
+    // Drive holati — access token hech qachon UI state yoki DataStore'da saqlanmaydi.
+    val isBackupInProgress: Boolean = false,
+    val backupMessage: String? = null,
+
 
     val totalQazo: Int = 0,
     val completedQazo: Int = 0,
     val streakDays: Int = 0,
 )
-

@@ -52,6 +52,7 @@ import androidx.compose.ui.unit.sp
 import dev.samandar.core.designsystem.component.ComingSoonBanner
 import dev.samandar.core.designsystem.component.FeatureCard
 import dev.samandar.core.designsystem.component.TopBar
+import dev.samandar.core.designsystem.motion.QazoScreenReveal
 import dev.samandar.education.R
 import dev.samandar.education.data.EducationArticle
 
@@ -363,6 +364,7 @@ import androidx.compose.runtime.remember
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dev.samandar.core.designsystem.component.TopBar
+import dev.samandar.core.designsystem.motion.QazoScreenReveal
 import dev.samandar.education.R
 import dev.samandar.education.presentation.components.EducationContent
 import dev.samandar.education.presentation.mvi.EducationEffect
@@ -370,7 +372,7 @@ import dev.samandar.education.presentation.mvi.EducationEffect
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalFoundationApi::class)
 @Composable
 fun EducationScreen(
-    onBack: () -> Unit,
+    onBack: (() -> Unit)? = null,
     onNavigateToDetail: (String) -> Unit,
     viewModel: EducationViewModel = hiltViewModel()
 ) {
@@ -389,7 +391,7 @@ fun EducationScreen(
     Scaffold(
         containerColor = MaterialTheme.colorScheme.background,
         contentWindowInsets = WindowInsets(0, 0, 0, 0),
-        snackbarHost = { SnackbarHost(snackbarHostState) },
+        snackbarHost = { SnackbarHost(hostState = snackbarHostState) },
         topBar = {
             TopBar(
                 scrollValue = 0,
@@ -397,14 +399,16 @@ fun EducationScreen(
                 title = R.string.edu_title,
                 subtitle = R.string.edu_subtitle,
             )
-        }
+        },
     ) { padding ->
         CompositionLocalProvider(LocalOverscrollConfiguration provides null) {
-            EducationContent(
-                state = state,
-                paddingValues = padding,
-                onIntent = viewModel::handleIntent
-            )
+            QazoScreenReveal(index = 0) {
+                EducationContent(
+                    state = state,
+                    paddingValues = padding,
+                    onIntent = viewModel::handleIntent,
+                )
+            }
         }
     }
 }

@@ -1,6 +1,7 @@
 package dev.samandar.calendar.presentation
 
 import dev.samandar.calendar.domain.model.CalendarDay
+import dev.samandar.calendar.domain.model.CalendarYearSummary
 import dev.samandar.core.database.entity.QazoCalendarEntity
 import dev.samandar.core.model.NamozType
 import java.time.LocalDate
@@ -21,10 +22,14 @@ import java.time.LocalDate
  * @param groupedDays       Tanlangan yilning har bir oyi bo'yicha kunlar.
  */
 data class CalendarUiState(
+    /** Preferences va Room natijasi kelib, yil tayyor bo'lganda `true`. */
+    val isReady: Boolean                         = false,
     val selectedYear: Int                        = LocalDate.now().year,
     val minYear: Int                              = LocalDate.now().year,
     val startPrayingYear: Int                     = LocalDate.now().year,
     val groupedDays: Map<Int, List<CalendarDay>>  = emptyMap(),
+    /** Yillik banner uchun main threaddan tashqarida tayyorlangan statistika. */
+    val annualSummary: CalendarYearSummary        = CalendarYearSummary(),
 )
 
 // Detail sheet uchun alohida state — asosiy state bilan aralashmasin

@@ -116,7 +116,7 @@ private fun BottomNavItemView(
     val iconScale by animateFloatAsState(
         targetValue = if (isSelected) 1.12f else 1f,
         animationSpec = spring(
-            dampingRatio = Spring.DampingRatioMediumBouncy,
+            dampingRatio = Spring.DampingRatioNoBouncy,
             stiffness = Spring.StiffnessMedium,
         ),
         label = "iconScale_${item.title}",
@@ -138,7 +138,7 @@ private fun BottomNavItemView(
     val pillWidth by animateDpAsState(
         targetValue = if (isSelected) 56.dp else 0.dp,
         animationSpec = spring(
-            dampingRatio = Spring.DampingRatioMediumBouncy,
+            dampingRatio = Spring.DampingRatioNoBouncy,
             stiffness = Spring.StiffnessMediumLow,
         ),
         label = "pillWidth_${item.title}",

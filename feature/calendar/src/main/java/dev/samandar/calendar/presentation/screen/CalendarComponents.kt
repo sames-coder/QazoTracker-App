@@ -1,18 +1,13 @@
 package dev.samandar.calendar.presentation.screen
 
-import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
-import androidx.compose.animation.core.tween
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
-import androidx.compose.animation.scaleIn
-import androidx.compose.animation.scaleOut
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -32,9 +27,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -45,8 +38,6 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
-import androidx.compose.ui.hapticfeedback.HapticFeedbackType
-import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
@@ -390,14 +381,14 @@ fun PremiumDayCell(
         return
     }
 
-    val haptic = LocalHapticFeedback.current
-    var pressed by remember { mutableStateOf(false) }
+    val interactionSource = remember { MutableInteractionSource() }
+    val isPressed by interactionSource.collectIsPressedAsState()
 
     val scale by animateFloatAsState(
-        targetValue = if (pressed) 0.90f else 1f,
+        targetValue = if (isPressed) 0.96f else 1f,
         animationSpec = spring(
-            dampingRatio = Spring.DampingRatioMediumBouncy,
-            stiffness = Spring.StiffnessMedium,
+            dampingRatio = Spring.DampingRatioNoBouncy,
+            stiffness = Spring.StiffnessHigh,
         ),
         label = "cell_scale",
     )
@@ -440,12 +431,10 @@ fun PremiumDayCell(
                 shape = RoundedCornerShape(8.dp),
             )
             .clickable(
-                interactionSource = remember { MutableInteractionSource() },
+                interactionSource = interactionSource,
                 indication = null,
                 enabled = !isNotApplicable,   // ✅ bosib bo'lmaydi — checklist ochilmaydi
             ) {
-                haptic.performHapticFeedback(HapticFeedbackType.LongPress)
-                pressed = !pressed
                 onClick(day.date)
             },
         contentAlignment = Alignment.Center,
@@ -465,11 +454,7 @@ fun PremiumDayCell(
                 style = MaterialTheme.typography.bodyMedium,
             )
 
-            AnimatedVisibility(
-                visible = !isFuture && day.status == QazoDayStatus.FULLY_READ,
-                enter = fadeIn(tween(150)) + scaleIn(tween(150)),
-                exit = fadeOut(tween(100)) + scaleOut(tween(100)),
-            ) {
+            if (!isFuture && day.status == QazoDayStatus.FULLY_READ) {
                 Icon(
                     imageVector = Icons.Rounded.Check,
                     contentDescription = null,

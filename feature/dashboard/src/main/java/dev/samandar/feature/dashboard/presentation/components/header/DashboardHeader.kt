@@ -52,6 +52,32 @@ import dev.samandar.core.designsystem.theme.LightSecondary
 import dev.samandar.feature.dashboard.R
 
 
+
+interface UserRepository {
+    fun getUser(id: String): String
+    fun saveUser(id: String, name: String)
+    fun deleteUser(id: String)
+}
+
+class SqlUserRepository : UserRepository {
+    override fun getUser(id: String) = "Baza: User $id"
+    override fun saveUser(id: String, name: String) { /* Bazaga yozish */ }
+    override fun deleteUser(id: String) { /* Bazadan o'chirish */ }
+}
+
+
+class LoggingUserRepository(
+    private val delegate: UserRepository
+) : UserRepository by delegate{
+
+    override fun saveUser(id: String, name: String) {
+        println("LOG: User saqlanmoqda: $id")
+        delegate.saveUser(id, name)
+    }
+}
+
+
+
 @Composable
 fun DashboardHeader(
     userName: String,
@@ -237,7 +263,7 @@ private fun NotificationButton(
     val scale by animateFloatAsState(
         targetValue = if (isPressed) 0.92f else 1f,
         animationSpec = spring(
-            dampingRatio = Spring.DampingRatioMediumBouncy,
+            dampingRatio = Spring.DampingRatioNoBouncy,
             stiffness = Spring.StiffnessHigh,
         ),
         label = "bellScale",

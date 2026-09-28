@@ -81,7 +81,7 @@ private fun PremiumGenderCard(
     val scale by animateFloatAsState(
         targetValue = if (isPressed) 0.93f else 1f,
         animationSpec = spring(
-            dampingRatio = 0.55f, // Tugma bir marta "squish" bo'lib joyiga qaytadi
+            dampingRatio = Spring.DampingRatioNoBouncy,
             stiffness = Spring.StiffnessMedium
         ),
         label = "genderScale"

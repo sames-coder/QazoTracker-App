@@ -9,11 +9,13 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.CheckCircle
+import androidx.compose.material.icons.rounded.Info
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.HorizontalDivider
@@ -60,7 +62,6 @@ fun ResultStep(state: OnboardingUiState) {
     ) {
         Spacer(Modifier.height(24.dp))
 
-        // Muvaffaqiyat ikonasi
         Icon(
             imageVector = Icons.Rounded.CheckCircle,
             contentDescription = null,
@@ -70,7 +71,6 @@ fun ResultStep(state: OnboardingUiState) {
 
         Spacer(Modifier.height(14.dp))
 
-        // Sarlavha (Nafis Serif)
         Text(
             text = "Rejangiz tayyor, ${state.name}!",
             style = MaterialTheme.typography.bodyMedium,
@@ -82,7 +82,7 @@ fun ResultStep(state: OnboardingUiState) {
 
         Spacer(Modifier.height(24.dp))
 
-        // ── 1. ASOSIY RAG'BAT KARTASI (Aniq muddat va ishonch) ──
+        // ── 1. ASOSIY RAG'BAT KARTASI ──
         Card(
             modifier = Modifier.fillMaxWidth(),
             shape = RoundedCornerShape(24.dp),
@@ -112,8 +112,8 @@ fun ResultStep(state: OnboardingUiState) {
                 )
                 Spacer(Modifier.height(6.dp))
                 Text(
-                    text = "Kuniga ${state.dailyTarget} mahaldan o'qisangiz, barcha qazolaringizni to'liq tugatish imkoniyati bor, Inshaalloh.",
-                    style = MaterialTheme.typography.bodyMedium, // Qiyshaygan nafis tekstura
+                    text = "Har bir namoz turidan kuniga ${state.dailyTarget} tadan qazo o'qisangiz, reja shu muddatda tugashi kutiladi, inshaalloh.",
+                    style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.8f),
                     textAlign = TextAlign.Center,
                     modifier = Modifier.padding(horizontal = 8.dp)
@@ -123,7 +123,7 @@ fun ResultStep(state: OnboardingUiState) {
 
         Spacer(Modifier.height(16.dp))
 
-        // ── 2. TOZA ANALITIKA VA NAMOZLAR KESIMI (Yaxlit bitta blokda) ──
+        // ── 2. TOZA ANALITIKA VA NAMOZLAR KESIMI ──
         Card(
             modifier = Modifier.fillMaxWidth(),
             shape = RoundedCornerShape(24.dp),
@@ -143,7 +143,6 @@ fun ResultStep(state: OnboardingUiState) {
 
                 Spacer(Modifier.height(14.dp))
 
-                // Asosiy metrikalar ixcham va toza qatorlarda
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.SpaceBetween
@@ -182,7 +181,6 @@ fun ResultStep(state: OnboardingUiState) {
 
                 Spacer(Modifier.height(6.dp))
 
-                // Ichki namoz turlari
                 state.calculatedQazoList.forEachIndexed { index, qazo ->
                     val label = when (qazo.namozType) {
                         dev.samandar.core.model.NamozType.BOMDOD -> "Bomdod"
@@ -222,6 +220,37 @@ fun ResultStep(state: OnboardingUiState) {
                 }
             }
         }
+
+        Spacer(Modifier.height(16.dp))
+
+        // ── 3. UX BILDIRISHNOMA: keyinroq tahrirlash mumkinligi ──
+        Card(
+            modifier = Modifier.fillMaxWidth(),
+            shape = RoundedCornerShape(20.dp),
+            colors = CardDefaults.cardColors(
+                containerColor = MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.35f)
+            ),
+            elevation = CardDefaults.cardElevation(0.dp)
+        ) {
+            Row(
+                modifier = Modifier.padding(16.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Icon(
+                    imageVector = Icons.Rounded.Info,
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.onSecondaryContainer.copy(alpha = 0.8f),
+                    modifier = Modifier.size(22.dp)
+                )
+                Spacer(Modifier.width(12.dp))
+                Text(
+                    text = "Xavotir olmang — ushbu ma'lumotlarni istalgan vaqtda Sozlamalar bo'limida tahrirlashingiz mumkin.",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSecondaryContainer.copy(alpha = 0.9f)
+                )
+            }
+        }
+
         Spacer(Modifier.height(24.dp))
     }
 }

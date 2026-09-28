@@ -29,8 +29,6 @@ data class MonthlyQazoUiState(
     val monthOffset: Int = 0,
     val canGoForward: Boolean = false,
     val canGoBack: Boolean = true,
-    // ✅ Endi "eng qadimgi oy"da emas, "hozir ustida ishlanayotgan oy"da
-    // turibmizmi — shuni bildiradi. Markaziy tugma shu holatga qaytaradi.
     val isAtFocusMonth: Boolean = true,
 )
 

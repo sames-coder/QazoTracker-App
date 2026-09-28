@@ -214,8 +214,8 @@ private fun PremiumPrayerGridCard(
     val scale by animateFloatAsState(
         targetValue = if (isPressed) 0.96f else 1f,
         animationSpec = spring(
-            dampingRatio = Spring.DampingRatioLowBouncy,
-            stiffness = Spring.StiffnessMediumLow
+            dampingRatio = Spring.DampingRatioNoBouncy,
+            stiffness = Spring.StiffnessMedium
         ),
         label = "cardScale_${row.namozType.name}"
     )
@@ -393,7 +393,10 @@ private fun CheckCircle(isChecked: Boolean, accent: Color) {
     )
     val iconScale by animateFloatAsState(
         targetValue = if (isChecked) 1f else 0f,
-        animationSpec = spring(dampingRatio = 0.55f, stiffness = Spring.StiffnessMediumLow),
+        animationSpec = spring(
+            dampingRatio = Spring.DampingRatioNoBouncy,
+            stiffness = Spring.StiffnessMediumLow,
+        ),
         label = "checkIconScale",
     )
 

@@ -3,6 +3,7 @@ package dev.samandar.feature.dashboard.presentation.components
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.core.CubicBezierEasing
 import androidx.compose.animation.core.EaseOutCubic
+import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
@@ -63,24 +64,31 @@ import kotlin.math.cos
 import kotlin.math.roundToInt
 import kotlin.math.sin
 
-// ─────────────────────────────────────────────────────────────────────────────
-// RANG PALETTE
-// ─────────────────────────────────────────────────────────────────────────────
+private object HeroTokens {
+    // Fon — chuqurlik uchun uch nuqtali "mesh"
+    val GreenDark = Color(0xFF66890D)
+    val GreenMid = Color(0xFF6F950F)
+    val GreenLight = Color(0xFF7BA510)
 
-private val GreenDark  = Color(0xFF557610)
-private val GreenMid   = Color(0xFF7BA517)
-private val GreenLight = Color(0xFF8DBF1E)
+    // Ring
+    val RingGlowStart = Color.White
+    val RingGlowEnd = Color.White
 
-// Ring uchun ikki xil accent — sweep gradientda ishlatiladi (Apple Activity
-// ring uslubi: bir uchi to'q, ikkinchi uchi ochroq, "energiya oqimi" hissi)
-private val RingAccentStart = Color(0xFFE7F5B8)
-private val RingAccentEnd   = Color(0xFFFFFFFF)
+    // Neytral qatlamlar
+    val WhiteHigh = Color.White
+    val WhiteMed = Color.White.copy(alpha = 0.72f)
+    val WhiteLow = Color.White.copy(alpha = 0.46f)
+    val WhiteThin = Color.White.copy(alpha = 0.16f)
+    val WhiteGlass = Color.White.copy(alpha = 0.10f)
+    val SheenTop = Color.White.copy(alpha = 0.10f)
 
-private val WhiteHigh = Color.White
-private val WhiteMed  = Color.White.copy(alpha = 0.70f)
-private val WhiteLow  = Color.White.copy(alpha = 0.44f)
-private val WhiteThin = Color.White.copy(alpha = 0.14f)
-private val WhiteGlass = Color.White.copy(alpha = 0.09f)
+    val CardRadius = 20.dp
+    val CellRadius = 12.dp
+    val ChipRadius = 10.dp
+
+    val PaddingH = 16.dp
+    val PaddingV = 14.dp
+}
 
 // ─────────────────────────────────────────────────────────────────────────────
 // MODEL
@@ -96,30 +104,7 @@ data class PrayerTimeItem(
 )
 
 // ─────────────────────────────────────────────────────────────────────────────
-// HERO CARD — PREMIUM v7
-//
-// v6 → v7: ring butunlay qayta ishlab chiqildi + fon va pastki qatorga
-// chuqurlik qo'shildi:
-//
-//  1) RING — endi "soxta glow" qatlamlari yo'q (ular tartibsiz ko'rinardi).
-//     O'rniga: bitta toza sweep-gradient arc (ikki tonli — och sarg'ish-
-//     yashildan oqqa), progress boshida va oxirida kichik "dot cap" bilan —
-//     bu Apple Watch Activity Ring'ning imzoviy detali.
-//
-//  2) FON — endi tekis linear-gradient emas, radial vignette qo'shildi:
-//     markazi ozgina yorqinroq, chetlari to'qroq — bu kartaga tabiiy
-//     yorug'lik-soya hissi beradi, flat ko'rinishni yo'qotadi.
-//
-//  3) TAYMER endi "glass chip" fonida — raqamlar shunchaki fon ustida
-//     emas, nozik ajratilgan konteynerda, bu ularni vizual ravishda
-//     kartaning "diqqat markazi" sifatida belgilaydi.
-//
-//  4) PASTKI 6 KATAKCHA — active holat endi OQ FON + TO'Q YASHIL MATN
-//     (inversiya) — bu ancha yuqori kontrast va "tanlangan" hissini beradi,
-//     oldingi versiyadagi oq-ustida-oq past-kontrast muammosini tuzatdi.
-//
-//  5) Barcha o'lchamlar va spacing qayta muvozanatlandi — kamroq elementlar
-//     ko'proq "havo" bilan, bu premium hissini kuchaytiradi.
+// HERO CARD
 // ─────────────────────────────────────────────────────────────────────────────
 
 @Composable
@@ -137,9 +122,10 @@ fun HeroCountdownCard(
 ) {
     val defaultName = stringResource(id = R.string.dashboard_hero_default_prayer_name)
     val displayName = prayerName.ifBlank { defaultName }
+
     val animatedProgress by animateFloatAsState(
         targetValue = currentPrayerProgress.coerceIn(0f, 1f),
-        animationSpec = spring(dampingRatio = 0.8f, stiffness = 80f),
+        animationSpec = spring(dampingRatio = Spring.DampingRatioNoBouncy, stiffness = 80f),
         label = "heroProgress",
     )
 
@@ -147,7 +133,7 @@ fun HeroCountdownCard(
     val isPressed by interactionSource.collectIsPressedAsState()
     val pressScale by animateFloatAsState(
         targetValue = if (isPressed) 0.97f else 1f,
-        animationSpec = spring(dampingRatio = 0.55f, stiffness = 400f),
+        animationSpec = spring(dampingRatio = Spring.DampingRatioNoBouncy, stiffness = 520f),
         label = "cardPressScale",
     )
 
@@ -155,20 +141,13 @@ fun HeroCountdownCard(
         modifier = modifier
             .fillMaxWidth()
             .scale(pressScale)
-            .clip(RoundedCornerShape(18.dp))
+            .clip(RoundedCornerShape(HeroTokens.CardRadius))
             .clickable(
                 interactionSource = interactionSource,
                 indication = null,
                 onClick = click,
             )
-            .drawWithCache {
-                val radial = Brush.radialGradient(
-                    colors = listOf(GreenMid, GreenDark),
-                    center = Offset(this.size.width * 0.22f, this.size.height * 0.05f),
-                    radius = this.size.width * 1.15f,
-                )
-                onDrawBehind { drawRect(radial) }
-            },
+            .heroBackground(),
     ) {
         Image(
             painter = painterResource(id = R.drawable.mosque2),
@@ -181,101 +160,22 @@ fun HeroCountdownCard(
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 14.dp, vertical = 12.dp),
+                .padding(horizontal = HeroTokens.PaddingH, vertical = HeroTokens.PaddingV),
         ) {
-
-            // ── 1. "Keyingi namoz" chapda, mintaqa o'ng tarafda ──
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Text(
-                    text = stringResource(id = R.string.dashboard_hero_next_prayer_label),
-                    style = TextStyle(
-                        fontSize = 9.sp,
-                        fontWeight = FontWeight.SemiBold,
-                        color = WhiteMed,
-                        letterSpacing = 1.sp,
-                    ),
-                )
-
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(3.dp),
-                ) {
-                    Icon(
-                        imageVector = Icons.Rounded.LocationOn,
-                        contentDescription = null,
-                        tint = WhiteMed,
-                        modifier = Modifier.size(9.dp),
-                    )
-                    Text(
-                        text = locationName,
-                        style = TextStyle(
-                            fontSize = 9.sp,
-                            fontWeight = FontWeight.SemiBold,
-                            color = WhiteMed,
-                            letterSpacing = 0.2.sp,
-                        ),
-                    )
-                }
-            }
-
-            Spacer(Modifier.height(10.dp))
-
-            // ── 2. NOM + RING + TAYMER ──
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Column(modifier = Modifier.weight(1f)) {
-                    AnimatedContent(
-                        targetState = displayName,
-                        transitionSpec = {
-                            (slideInHorizontally(
-                                animationSpec = spring(dampingRatio = 0.8f, stiffness = 300f),
-                            ) { w -> (w * 0.25f).roundToInt() } + fadeIn(tween(220))) togetherWith
-                                    (slideOutHorizontally(
-                                        animationSpec = tween(150, easing = EaseOutCubic),
-                                    ) { w -> -(w * 0.15f).roundToInt() } + fadeOut(tween(120)))
-                        },
-                        label = "prayerName",
-                    ) { name ->
-                        Text(
-                            text = name,
-                            fontSize = 19.sp,
-                            fontWeight = FontWeight.Bold,
-                            color = WhiteHigh,
-                            style = MaterialTheme.typography.bodyMedium,
-                            letterSpacing = (-0.2).sp,
-                        )
-                    }
-                    Spacer(Modifier.height(6.dp))
-                    CountdownChip(countdown = countdown)
-                }
-
-                Spacer(Modifier.size(10.dp))
-
-                CircularProgressRing(
-                    progress = animatedProgress,
-                    size = 58.dp,
-                )
-            }
+            HeroTopRow(locationName = locationName)
 
             Spacer(Modifier.height(12.dp))
 
-            Box(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(1.dp)
-                    .background(WhiteThin),
+            HeroMainRow(
+                displayName = displayName,
+                countdown = countdown,
+                progress = animatedProgress,
             )
 
-            Spacer(Modifier.height(9.dp))
+            Spacer(Modifier.height(14.dp))
+            GradientDivider()
+            Spacer(Modifier.height(10.dp))
 
-            // ── 3. KUNLIK 6 VAQT QATORI ──
             DailyPrayerTimesRow(
                 items = prayerTimes,
                 activeKey = activePrayerKey,
@@ -284,17 +184,141 @@ fun HeroCountdownCard(
     }
 }
 
+/** Uch qatlamli "glass mesh" fon: asosiy radial + tepadan sheen highlight. */
+private fun Modifier.heroBackground(): Modifier = this.drawWithCache {
+    val base = Brush.radialGradient(
+        colors = listOf(HeroTokens.GreenLight, HeroTokens.GreenMid, HeroTokens.GreenDark),
+        center = Offset(size.width * 0.18f, size.height * 0.0f),
+        radius = size.width * 1.25f,
+    )
+    val sheen = Brush.linearGradient(
+        colors = listOf(HeroTokens.SheenTop, Color.Transparent),
+        start = Offset(0f, 0f),
+        end = Offset(0f, size.height * 0.5f),
+    )
+    onDrawBehind {
+        drawRect(base)
+        drawRect(sheen)
+    }
+}
+
+@Composable
+private fun HeroTopRow(locationName: String) {
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.SpaceBetween,
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(
+            text = stringResource(id = R.string.dashboard_hero_next_prayer_label),
+            style = TextStyle(
+                fontSize = 9.sp,
+                fontWeight = FontWeight.SemiBold,
+                color = HeroTokens.WhiteMed,
+                letterSpacing = 1.sp,
+            ),
+        )
+
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(3.dp),
+        ) {
+            Icon(
+                imageVector = Icons.Rounded.LocationOn,
+                contentDescription = null,
+                tint = HeroTokens.WhiteMed,
+                modifier = Modifier.size(9.dp),
+            )
+            Text(
+                text = locationName,
+                style = TextStyle(
+                    fontSize = 9.sp,
+                    fontWeight = FontWeight.SemiBold,
+                    color = HeroTokens.WhiteMed,
+                    letterSpacing = 0.2.sp,
+                ),
+            )
+        }
+    }
+}
+
+@Composable
+private fun HeroMainRow(
+    displayName: String,
+    countdown: String,
+    progress: Float,
+) {
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.SpaceBetween,
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Column(modifier = Modifier.weight(1f)) {
+            AnimatedContent(
+                targetState = displayName,
+                transitionSpec = {
+                    (slideInHorizontally(
+                        animationSpec = spring(dampingRatio = Spring.DampingRatioNoBouncy, stiffness = 300f),
+                    ) { w -> (w * 0.25f).roundToInt() } + fadeIn(tween(220))) togetherWith
+                            (slideOutHorizontally(
+                                animationSpec = tween(150, easing = EaseOutCubic),
+                            ) { w -> -(w * 0.15f).roundToInt() } + fadeOut(tween(120)))
+                },
+                label = "prayerName",
+            ) { name ->
+                Text(
+                    text = name,
+                    fontSize = 19.sp,
+                    fontWeight = FontWeight.Bold,
+                    color = HeroTokens.WhiteHigh,
+                    style = MaterialTheme.typography.bodyMedium,
+                    letterSpacing = (-0.2).sp,
+                )
+            }
+            Spacer(Modifier.height(6.dp))
+            CountdownChip(countdown = countdown)
+        }
+
+        Spacer(Modifier.size(10.dp))
+
+        CircularProgressRing(
+            progress = progress,
+            size = 58.dp,
+        )
+    }
+}
+
+/** Yuqori va pastki bo'lim orasidagi chekka bilan shaffoflanuvchi ajratkich. */
+@Composable
+private fun GradientDivider() {
+    Box(
+        modifier = Modifier
+            .fillMaxWidth()
+            .height(1.dp)
+            .drawWithCache {
+                val brush = Brush.horizontalGradient(
+                    colors = listOf(
+                        Color.Transparent,
+                        HeroTokens.WhiteThin,
+                        Color.Transparent,
+                    ),
+                )
+                onDrawBehind { drawRect(brush) }
+            },
+    )
+}
+
 // ─────────────────────────────────────────────────────────────────────────────
-// TAYMER — "glass chip" konteynerida, flip-clock nuqta ajratkichlar bilan
+// TAYMER CHIP
 // ─────────────────────────────────────────────────────────────────────────────
 
 @Composable
 private fun CountdownChip(countdown: String) {
     Row(
         modifier = Modifier
-            .clip(RoundedCornerShape(10.dp))
-            .background(Color.Black.copy(alpha = 0.05f))
-            .border(0.5.dp, Color.White.copy(alpha = 0.10f), RoundedCornerShape(10.dp))
+            .clip(RoundedCornerShape(HeroTokens.ChipRadius))
+            .background(Color.Black.copy(alpha = 0.06f))
+            .border(0.5.dp, Color.White.copy(alpha = 0.12f), RoundedCornerShape(HeroTokens.ChipRadius))
             .padding(horizontal = 10.dp, vertical = 5.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -319,16 +343,14 @@ private fun CountdownChip(countdown: String) {
                         style = TextStyle(
                             fontSize = 24.sp,
                             fontWeight = FontWeight.ExtraBold,
-                            color = WhiteHigh,
+                            color = HeroTokens.WhiteHigh,
                             fontFeatureSettings = "tnum",
                             letterSpacing = (-0.5).sp,
                         ),
                     )
                 }
             }
-            if (partIndex < parts.lastIndex) {
-                DotSeparator()
-            }
+            if (partIndex < parts.lastIndex) DotSeparator()
         }
     }
 }
@@ -339,13 +361,13 @@ private fun DotSeparator() {
         modifier = Modifier.padding(horizontal = 4.dp),
         verticalArrangement = Arrangement.spacedBy(3.dp),
     ) {
-        Box(modifier = Modifier.size(3.dp).clip(CircleShape).background(WhiteLow))
-        Box(modifier = Modifier.size(3.dp).clip(CircleShape).background(WhiteLow))
+        Box(modifier = Modifier.size(3.dp).clip(CircleShape).background(HeroTokens.WhiteLow))
+        Box(modifier = Modifier.size(3.dp).clip(CircleShape).background(HeroTokens.WhiteLow))
     }
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
-// PROGRESS RING — toza, Apple Activity Ring uslubidagi sweep-arc + dot cap
+// PROGRESS RING — Apple Activity Ring uslubi: track + glow + sweep arc + dot cap
 // ─────────────────────────────────────────────────────────────────────────────
 
 @Composable
@@ -360,17 +382,16 @@ private fun CircularProgressRing(
             .size(size)
             .drawWithCache {
                 val strokeW = 4.dp.toPx()
+                val glowStrokeW = strokeW * 2.2f
                 val radius = (this.size.minDimension / 2f) - strokeW
                 val center = Offset(this.size.width / 2f, this.size.height / 2f)
                 val sweepAngle = 360f * progress
 
                 val sweepBrush = Brush.sweepGradient(
-                    colors = listOf(RingAccentStart, RingAccentEnd, RingAccentEnd),
+                    colors = listOf(HeroTokens.RingGlowStart, HeroTokens.RingGlowEnd, HeroTokens.RingGlowEnd),
                     center = center,
                 )
 
-                // Progress arkasining oxiridagi kichik yorqin nuqta — Apple
-                // Activity Ring'ning imzoviy "energiya boshi" detali.
                 val endAngleRad = Math.toRadians((-90f + sweepAngle).toDouble())
                 val dotCenter = Offset(
                     x = center.x + radius * cos(endAngleRad).toFloat(),
@@ -388,6 +409,16 @@ private fun CircularProgressRing(
                     )
 
                     if (sweepAngle > 0.5f) {
+                        // Yumshoq "glow" — asosiy arkning orqasida kengroq va shaffofroq nusxa
+                        drawArc(
+                            brush = sweepBrush,
+                            startAngle = -90f,
+                            sweepAngle = sweepAngle,
+                            useCenter = false,
+                            alpha = 0.35f,
+                            style = Stroke(width = glowStrokeW, cap = StrokeCap.Round),
+                        )
+
                         drawArc(
                             brush = sweepBrush,
                             startAngle = -90f,
@@ -395,16 +426,6 @@ private fun CircularProgressRing(
                             useCenter = false,
                             style = Stroke(width = strokeW, cap = StrokeCap.Round),
                         )
-
-                        // Faqat progress 3% dan katta bo'lganda dot ko'rinadi
-                        // (juda boshida ikkita cap bir-birining ustiga tushmasin)
-                        if (progress > 0.03f && progress < 0.995f) {
-                            drawCircle(
-                                color = WhiteHigh,
-                                radius = strokeW * 0.62f,
-                                center = dotCenter,
-                            )
-                        }
                     }
                 }
             },
@@ -414,7 +435,7 @@ private fun CircularProgressRing(
             targetState = percentage,
             transitionSpec = {
                 (slideInVertically(
-                    animationSpec = spring(dampingRatio = 0.85f, stiffness = 250f),
+                    animationSpec = spring(dampingRatio = Spring.DampingRatioNoBouncy, stiffness = 250f),
                 ) { h -> h / 2 } + fadeIn(tween(180))) togetherWith
                         (slideOutVertically(
                             animationSpec = tween(120, easing = EaseOutCubic),
@@ -427,7 +448,7 @@ private fun CircularProgressRing(
                 style = TextStyle(
                     fontSize = 13.sp,
                     fontWeight = FontWeight.ExtraBold,
-                    color = WhiteHigh,
+                    color = HeroTokens.WhiteHigh,
                     fontFeatureSettings = "tnum",
                 ),
             )
@@ -436,7 +457,7 @@ private fun CircularProgressRing(
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
-// PASTKI QATOR — active holatda YUQORI KONTRAST (oq fon + to'q matn)
+// PASTKI QATOR — faol katak "ko'tarilgan" (elevated) holatda ko'rinadi
 // ─────────────────────────────────────────────────────────────────────────────
 
 @Composable
@@ -449,10 +470,9 @@ private fun DailyPrayerTimesRow(
         horizontalArrangement = Arrangement.spacedBy(4.dp),
     ) {
         items.forEach { item ->
-            val isActive = item.key == activeKey
             PrayerTimeCell(
                 item = item,
-                isActive = isActive,
+                isActive = item.key == activeKey,
                 modifier = Modifier.weight(1f),
             )
         }
@@ -465,35 +485,38 @@ private fun PrayerTimeCell(
     isActive: Boolean,
     modifier: Modifier = Modifier,
 ) {
-    val activeTextColor = Color.White
-
-    val bgColor by animateFloatAsState(
-        targetValue = if (isActive) 0.15f else 0f,
-        animationSpec = spring(dampingRatio = 0.9f, stiffness = 220f),
+    val activeProgress by animateFloatAsState(
+        targetValue = if (isActive) 1f else 0f,
+        animationSpec = spring(dampingRatio = Spring.DampingRatioNoBouncy, stiffness = 220f),
         label = "cellActiveProgress",
+    )
+    val cellScale by animateFloatAsState(
+        targetValue = if (isActive) 1.03f else 1f,
+        animationSpec = spring(dampingRatio = Spring.DampingRatioNoBouncy, stiffness = 260f),
+        label = "cellScale",
     )
 
     Column(
         modifier = modifier
-            .clip(RoundedCornerShape(10.dp))
+            .scale(cellScale)
+            .clip(RoundedCornerShape(HeroTokens.CellRadius))
             .drawWithCache {
                 onDrawBehind {
-                    // Faol (0f→1f) va nofaol fon orasida silliq interpolatsiya
-                    drawRect(WhiteGlass.copy(alpha = WhiteGlass.alpha * (1f - bgColor)))
-                    if (bgColor > 0f) {
-                        drawRect(WhiteHigh.copy(alpha = bgColor))
+                    drawRect(HeroTokens.WhiteGlass.copy(alpha = HeroTokens.WhiteGlass.alpha * (1f - activeProgress)))
+                    if (activeProgress > 0f) {
+                        drawRect(HeroTokens.WhiteHigh.copy(alpha = 0.18f * activeProgress))
                     }
                 }
             }
             .border(
                 width = 0.5.dp,
-                color = Color.White.copy(alpha = if (isActive) 0.3f else 0.07f),
-                shape = RoundedCornerShape(10.dp),
+                color = Color.White.copy(alpha = if (isActive) 0.32f else 0.07f),
+                shape = RoundedCornerShape(HeroTokens.CellRadius),
             )
             .padding(vertical = 7.dp, horizontal = 2.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-        val tint = if (isActive) activeTextColor else WhiteMed
+        val tint = if (isActive) HeroTokens.WhiteHigh else HeroTokens.WhiteMed
 
         when {
             item.icon != null -> Icon(
@@ -517,7 +540,7 @@ private fun PrayerTimeCell(
             style = TextStyle(
                 fontSize = 8.5.sp,
                 fontWeight = if (isActive) FontWeight.Bold else FontWeight.Medium,
-                color = if (isActive) activeTextColor else WhiteMed,
+                color = if (isActive) HeroTokens.WhiteHigh else HeroTokens.WhiteMed,
             ),
         )
 
@@ -528,7 +551,7 @@ private fun PrayerTimeCell(
             style = TextStyle(
                 fontSize = 10.sp,
                 fontWeight = FontWeight.Bold,
-                color = if (isActive) activeTextColor else WhiteLow,
+                color = if (isActive) HeroTokens.WhiteHigh else HeroTokens.WhiteLow,
                 fontFeatureSettings = "tnum",
             ),
         )

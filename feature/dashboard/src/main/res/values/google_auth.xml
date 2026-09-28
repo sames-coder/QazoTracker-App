@@ -1,0 +1,4 @@
+<resources>
+    <!-- Public OAuth identifier; this is not a client secret. -->
+    <string name="google_web_client_id" translatable="false">306186362488-0accnv0om8irf55ca6mf3ots5ir933hc.apps.googleusercontent.com</string>
+</resources>

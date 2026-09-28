@@ -10,8 +10,8 @@ android {
 
     defaultConfig {
         applicationId = "dev.samandar.qazotracker"
-        versionCode = 9
-        versionName = "1.0.1"
+        versionCode = 13
+        versionName = "1.0.4"
     }
 
     buildTypes {

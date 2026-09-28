@@ -1,5 +1,13 @@
 package dev.samandar.feature.dashboard.presentation.screen
 
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.slideOutHorizontally
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -34,7 +42,6 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -46,7 +53,9 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dev.samandar.core.designsystem.component.TopBar
+import dev.samandar.core.designsystem.motion.QazoScreenReveal
 import dev.samandar.core.model.NamozType
 import dev.samandar.feature.dashboard.presentation.components.RegionSelectorSheet
 import dev.samandar.feature.prayertimes.presentation.PrayerTimeRowUi
@@ -60,7 +69,7 @@ fun PrayerTimesScreen(
     viewModel: PrayerTimesViewModel = hiltViewModel(),
     onBack: () -> Unit,
 ) {
-    val state by viewModel.uiState.collectAsState()
+    val state by viewModel.uiState.collectAsStateWithLifecycle()
     val isToday = state.selectedDate == LocalDate.now()
 
     val scroll = rememberScrollState()
@@ -85,32 +94,38 @@ fun PrayerTimesScreen(
         ) {
             Spacer(Modifier.height(4.dp))
 
-            RegionChip(
-                regionName = state.region.displayName,
-                onClick = viewModel::onOpenRegionSheet,
-            )
+            QazoScreenReveal(index = 0) {
+                RegionChip(
+                    regionName = state.region.displayName,
+                    onClick = viewModel::onOpenRegionSheet,
+                )
+            }
 
             Spacer(Modifier.height(14.dp))
 
-            DateNavigatorCard(
-                weekDayAndGregorianText = state.weekDayAndGregorianText,
-                hijriDateText = state.hijriDateText,
-                onPrevDay = { viewModel.onDateChange(-1) },
-                onNextDay = { viewModel.onDateChange(1) },
-            )
+            QazoScreenReveal(index = 1) {
+                DateNavigatorCard(
+                    weekDayAndGregorianText = state.weekDayAndGregorianText,
+                    hijriDateText = state.hijriDateText,
+                    onPrevDay = { viewModel.onDateChange(-1) },
+                    onNextDay = { viewModel.onDateChange(1) },
+                )
+            }
 
             Spacer(Modifier.height(16.dp))
 
-            LazyColumn(
-                modifier = Modifier.fillMaxSize(),
-                verticalArrangement = Arrangement.spacedBy(10.dp),
-            ) {
-                items(state.rows, key = { it.label }) { row ->
-                    PrayerTimeRow(row = row, onToggleReminder = { enabled ->
-                        viewModel.onToggleReminder(row, enabled)
-                    })
+            QazoScreenReveal(index = 2, modifier = Modifier.weight(1f)) {
+                LazyColumn(
+                    modifier = Modifier.fillMaxSize(),
+                    verticalArrangement = Arrangement.spacedBy(10.dp),
+                ) {
+                    items(state.rows, key = { it.label }) { row ->
+                        PrayerTimeRow(row = row, onToggleReminder = { enabled ->
+                            viewModel.onToggleReminder(row, enabled)
+                        })
+                    }
+                    item { Spacer(Modifier.height(20.dp)) }
                 }
-                item { Spacer(Modifier.height(20.dp)) }
             }
         }
     }
@@ -180,22 +195,37 @@ private fun DateNavigatorCard(
         ) {
             NavCircleButton(icon = Icons.Rounded.ChevronLeft, contentDescription = "Oldingi kun", onClick = onPrevDay)
 
-            Column(
-                horizontalAlignment = Alignment.CenterHorizontally,
-                modifier = Modifier.padding(vertical = 8.dp),
-            ) {
-                Text(
-                    text = weekDayAndGregorianText,
-                    style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.SemiBold,
-                )
-                if (hijriDateText.isNotBlank()) {
-                    Spacer(Modifier.height(2.dp))
+            AnimatedContent(
+                targetState = weekDayAndGregorianText to hijriDateText,
+                transitionSpec = {
+                    (slideInHorizontally(
+                        animationSpec = tween(220, easing = FastOutSlowInEasing),
+                        initialOffsetX = { it / 10 },
+                    ) + fadeIn(tween(180))) togetherWith
+                        (slideOutHorizontally(
+                            animationSpec = tween(180, easing = FastOutSlowInEasing),
+                            targetOffsetX = { -it / 14 },
+                        ) + fadeOut(tween(140)))
+                },
+                label = "prayer_date_change",
+            ) { (gregorianDate, hijriDate) ->
+                Column(
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    modifier = Modifier.padding(vertical = 8.dp),
+                ) {
                     Text(
-                        text = hijriDateText,
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        text = gregorianDate,
+                        style = MaterialTheme.typography.titleMedium,
+                        fontWeight = FontWeight.SemiBold,
                     )
+                    if (hijriDate.isNotBlank()) {
+                        Spacer(Modifier.height(2.dp))
+                        Text(
+                            text = hijriDate,
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
                 }
             }
 

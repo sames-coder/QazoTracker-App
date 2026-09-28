@@ -5,10 +5,11 @@ import dev.samandar.calendar.domain.repository.CalendarRepository
 import dev.samandar.core.database.dao.QazoCalendarDao
 import dev.samandar.core.database.entity.QazoCalendarEntity
 import dev.samandar.core.model.NamozType
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.withContext
 import java.time.LocalDate
-import java.time.format.DateTimeParseException
 import javax.inject.Inject
 import javax.inject.Singleton
 
@@ -16,17 +17,27 @@ import javax.inject.Singleton
 // DOMAIN LAYER
 // ─────────────────────────────────────────────────────────────────────────────
 
-private const val DATE_PATTERN = "yyyy-MM-dd"
-
 @Singleton
 class CalendarRepositoryImpl @Inject constructor(
     private val calendarDao: QazoCalendarDao,
 ) : CalendarRepository {
 
-    override fun getCalendarDays(year: String): Flow<List<CalendarDay>> =
-        calendarDao.getCalendarMonthFlow("$year-%").map { entities ->
-            entities.map { it.toCalendarDay() }
+    override fun getCalendarDays(year: Int): Flow<List<CalendarDay>> {
+        val yearStart = LocalDate.of(year, 1, 1)
+        val nextYearStart = yearStart.plusYears(1)
+
+        return calendarDao.getCalendarDaysInRangeFlow(
+            startDateInclusive = yearStart.toString(),
+            endDateExclusive = nextYearStart.toString(),
+        ).map { entities ->
+            // Room I/O allaqachon Room executorida bajariladi. Entity -> domain
+            // mapping esa UI state bilan birga main threadga qaytmasligi uchun
+            // CPU dispatcherda amalga oshiriladi.
+            withContext(Dispatchers.Default) {
+                entities.mapNotNull { it.toCalendarDayOrNull() }
+            }
         }
+    }
 
     override suspend fun getDayDetails(date: String): QazoCalendarEntity? =
         calendarDao.getCalendarDay(date)
@@ -63,12 +74,8 @@ class CalendarRepositoryImpl @Inject constructor(
 
     // ── Mapper ────────────────────────────────────────────────────────────────
 
-    private fun QazoCalendarEntity.toCalendarDay(): CalendarDay {
-        val date = try {
-            LocalDate.parse(qazoDate)
-        } catch (e: DateTimeParseException) {
-            LocalDate.now()
-        }
+    private fun QazoCalendarEntity.toCalendarDayOrNull(): CalendarDay? {
+        val date = runCatching { LocalDate.parse(qazoDate) }.getOrNull() ?: return null
         return CalendarDay(
             date = date,
             status = getDayStatus(),

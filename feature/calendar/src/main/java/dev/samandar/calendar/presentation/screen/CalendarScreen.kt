@@ -1,12 +1,8 @@
 package dev.samandar.calendar.presentation.screen
 
-import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
-import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.LocalOverscrollConfiguration
@@ -25,6 +21,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarDuration
@@ -34,10 +31,14 @@ import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
@@ -53,30 +54,23 @@ import dev.samandar.calendar.presentation.screen.yearlyStatsBanner.YearlyStatsBa
 import dev.samandar.calendar.presentation.viewmodel.CalendarViewModel
 import dev.samandar.core.designsystem.component.TopBar
 import dev.samandar.core.designsystem.component.snackbar.AppSnackbar
+import dev.samandar.core.designsystem.motion.QazoScreenReveal
 import java.time.LocalDate
 
 @OptIn(ExperimentalFoundationApi::class, ExperimentalMaterial3Api::class)
 @Composable
 fun CalendarScreen(
     viewModel: CalendarViewModel,
-    onBack: () -> Unit,
+    onBack: (() -> Unit)? = null,
 ) {
-    val state by viewModel.uiState.collectAsState()
-    val dayDetail by viewModel.dayDetail.collectAsState()
+    val state by viewModel.uiState.collectAsStateWithLifecycle()
+    val dayDetail by viewModel.dayDetail.collectAsStateWithLifecycle()
 
     val today = remember { LocalDate.now() }
     val listState = rememberLazyListState()
     val yearRowState = rememberLazyListState()
     val snackbar = remember { SnackbarHostState() }
     val haptic = LocalHapticFeedback.current
-
-    // Subtitle fade: birinchi item scroll bo'la boshlaganda yo'qoladi
-    val subtitleAlpha by remember {
-        derivedStateOf {
-            if (listState.firstVisibleItemIndex > 0) 0f
-            else (1f - listState.firstVisibleItemScrollOffset / 60f).coerceIn(0f, 1f)
-        }
-    }
 
     // TopBar divider: birinchi item ko'rinmay qolgandan keyin paydo bo'ladi
     val dividerAlpha by remember {
@@ -125,20 +119,31 @@ fun CalendarScreen(
         }
     }
 
-    // Yil o'zgarganda scroll
-    LaunchedEffect(state.selectedYear, state.minYear) {
+    var hasAppliedInitialPosition by rememberSaveable { mutableStateOf(false) }
+    var displayedYear by rememberSaveable { mutableIntStateOf(0) }
+
+    // Bootstrap paytida scroll hech qachon boshlanmaydi. Haqiqiy yil va data
+    // kelgach bir marta statik joylashadi; faqat user yil almashtirsa animate qiladi.
+    LaunchedEffect(state.isReady, state.selectedYear, state.minYear) {
+        if (!state.isReady) return@LaunchedEffect
+
         val yearIdx = (state.selectedYear - state.minYear).coerceAtLeast(0)
-        yearRowState.animateScrollToItem((yearIdx - 2).coerceAtLeast(0))
-        // LazyColumn item indekslari:
-        // 0 = stickyHeader (year chips)
-        // 1 = statistika banner
-        // 2 = legend
-        // 3..14 = 12 oy
-        if (state.selectedYear == today.year) {
-            listState.animateScrollToItem(index = 2 + today.monthValue)
+        val yearRowTarget = (yearIdx - 2).coerceAtLeast(0)
+        val monthTarget = if (state.selectedYear == today.year) {
+            1 + today.monthValue
         } else {
-            listState.scrollToItem(0)
+            0
         }
+
+        if (!hasAppliedInitialPosition) {
+            yearRowState.scrollToItem(yearRowTarget)
+            listState.scrollToItem(monthTarget)
+            hasAppliedInitialPosition = true
+        } else if (displayedYear != state.selectedYear) {
+            yearRowState.animateScrollToItem(yearRowTarget)
+            listState.animateScrollToItem(monthTarget)
+        }
+        displayedYear = state.selectedYear
     }
 
     Scaffold(
@@ -173,20 +178,30 @@ fun CalendarScreen(
         },
     ) { padding ->
         CompositionLocalProvider(LocalOverscrollConfiguration provides null) {
-
-            LazyColumn(
-                state = listState,
-                modifier = Modifier
-                    .fillMaxSize()
-                    .padding(padding),
-                contentPadding = PaddingValues(
-                    start = 16.dp,
-                    end = 16.dp,
-                    top = 4.dp,
-                    bottom = 48.dp,
-                ),
-                verticalArrangement = Arrangement.spacedBy(12.dp),
-            ) {
+            if (!state.isReady) {
+                CalendarLoadingPlaceholder(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .padding(padding),
+                )
+            } else {
+                QazoScreenReveal(
+                    index = 0,
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .padding(padding),
+                ) {
+                    LazyColumn(
+                        state = listState,
+                        modifier = Modifier.fillMaxSize(),
+                        contentPadding = PaddingValues(
+                            start = 16.dp,
+                            end = 16.dp,
+                            top = 4.dp,
+                            bottom = 48.dp,
+                        ),
+                        verticalArrangement = Arrangement.spacedBy(12.dp),
+                    ) {
 
                 // ── STICKY: yil chips ─────────────────────────────────────────
                 stickyHeader(key = "year_row") {
@@ -233,35 +248,31 @@ fun CalendarScreen(
 
                 }
 
-                // ── Yillik statistika (scroll) ────────────────────────────────
-                item(key = "stats") {
-                    AnimatedContent(
-                        targetState = state.selectedYear,
-                        transitionSpec = { fadeIn(tween(220)) togetherWith fadeOut(tween(160)) },
-                        label = "stats_anim",
-                    ) { year ->
-                        YearlyStatsBanner(
-                            days = state.groupedDays.values.flatten(),
-                            today = today,
-                            selectedYear = year,
-                        )
+                        // Yillik statistika ViewModelda hisoblanadi; Compose har
+                        // recompositionda 365 kunni qayta filter qilmaydi.
+                        item(key = "stats") {
+                            YearlyStatsBanner(
+                                summary = state.annualSummary,
+                                selectedYear = state.selectedYear,
+                            )
+                        }
+                        // ── 12 oy (scroll) ────────────────────────────────────
+                        items(
+                            count = 12,
+                            key = { "month_${state.selectedYear}_${it + 1}" },
+                        ) { i ->
+                            MonthCard(
+                                month = i + 1,
+                                year = state.selectedYear,
+                                days = state.groupedDays[i + 1].orEmpty(),
+                                today = today,
+                                onDayClick = { date ->
+                                    haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                                    viewModel.onIntent(CalendarIntent.SelectDate(date))
+                                },
+                            )
+                        }
                     }
-                }
-                // ── 12 oy (scroll) ────────────────────────────────────────────
-                items(
-                    count = 12,
-                    key = { "month_${state.selectedYear}_${it + 1}" },
-                ) { i ->
-                    MonthCard(
-                        month = i + 1,
-                        year = state.selectedYear,
-                        days = state.groupedDays[i + 1].orEmpty(),
-                        today = today,
-                        onDayClick = { date ->
-                            haptic.performHapticFeedback(HapticFeedbackType.LongPress)
-                            viewModel.onIntent(CalendarIntent.SelectDate(date))
-                        },
-                    )
                 }
             }
         }
@@ -286,5 +297,20 @@ fun CalendarScreen(
             DayDetailUiState.Idle,
                 -> Unit
         }
+    }
+}
+
+@Composable
+private fun CalendarLoadingPlaceholder(
+    modifier: Modifier = Modifier,
+) {
+    Box(
+        modifier = modifier,
+        contentAlignment = Alignment.Center,
+    ) {
+        CircularProgressIndicator(
+            color = MaterialTheme.colorScheme.primary,
+            strokeWidth = 2.dp,
+        )
     }
 }

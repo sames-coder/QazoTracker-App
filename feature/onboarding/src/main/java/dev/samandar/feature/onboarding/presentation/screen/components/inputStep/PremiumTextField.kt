@@ -1,13 +1,17 @@
 package dev.samandar.feature.onboarding.presentation.screen.components.inputStep
 
+import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.PersonOutline
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextField
@@ -64,8 +68,14 @@ fun PremiumTextField(
             singleLine = true,
             keyboardOptions = keyboardOptions,
             keyboardActions = KeyboardActions(onDone = { onDone() }),
-            // 🚀 Apple standartlaridagi mukammal silliq kapsula formati
-            shape = CircleShape,
+            leadingIcon = {
+                Icon(
+                    imageVector = Icons.Rounded.PersonOutline,
+                    contentDescription = null,
+                    tint = if (isFocused) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.65f),
+                )
+            },
+            shape = RoundedCornerShape(18.dp),
             textStyle = MaterialTheme.typography.bodyMedium.copy(
                 fontWeight = FontWeight.Medium,
                 color = MaterialTheme.colorScheme.onSurface
@@ -87,13 +97,12 @@ fun PremiumTextField(
                 .fillMaxWidth()
                 .onFocusChanged { isFocused = it.isFocused }
                 // Klaviatura chiqqanda ichki elementlar siqilib qolmasligi uchun klip qilamiz
-                .clip(CircleShape)
+                .clip(RoundedCornerShape(18.dp))
         )
 
-        // ── XATOLIK MATNI (iOS uslubida mayin va ixcham) ──
-        if (isError && errorText != null) {
+        AnimatedVisibility(visible = isError && errorText != null) {
             Text(
-                text = errorText,
+                text = errorText.orEmpty(),
                 color = MaterialTheme.colorScheme.error,
                 style = MaterialTheme.typography.labelMedium, // labelMedium orqali yanada nafis o'qiladi
                 fontWeight = FontWeight.SemiBold,

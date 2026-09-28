@@ -1,63 +1,78 @@
 package dev.samandar.core.designsystem.theme
 
-import android.os.Build
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.darkColorScheme
-import androidx.compose.material3.dynamicDarkColorScheme
-import androidx.compose.material3.dynamicLightColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.platform.LocalContext
-
-private val DarkColorScheme = darkColorScheme(
-    primary = DarkPrimary,
-    onPrimary = DarkOnPrimary,
-    background = DarkBackground,
-    surface = DarkSurface,
-    onSurface = DarkOnSurface,
-    secondary = DarkSecondary,
-
-    surfaceContainerLow = Color(0xFF171B14),
-    surfaceContainerHigh = Color(0xFF22271E),
-    outlineVariant = Color(0xFF2D3328) // Tungi rejimdagi nafis chiziqlar rangi
-
-)
 
 private val LightColorScheme = lightColorScheme(
-    primary = LightPrimary,
-    onPrimary = LightOnPrimary,
-    background = LightBackground,
-    surface = LightSurface,
-    onSurface = LightOnSurface,
-    secondary = LightSecondary,
+    primary = QazoColors.LightPrimary,
+    onPrimary = QazoColors.LightOnPrimary,
+    primaryContainer = QazoColors.LightPrimaryContainer,
+    onPrimaryContainer = QazoColors.LightOnPrimaryContainer,
+    secondary = QazoColors.LightSecondary,
+    onSecondary = QazoColors.LightOnSecondary,
+    secondaryContainer = QazoColors.LightSecondaryContainer,
+    onSecondaryContainer = QazoColors.LightOnSecondaryContainer,
+    tertiary = QazoColors.LightTertiary,
+    onTertiary = QazoColors.LightOnTertiary,
+    tertiaryContainer = QazoColors.LightTertiaryContainer,
+    onTertiaryContainer = QazoColors.LightOnTertiaryContainer,
+    background = QazoColors.LightBackground,
+    onBackground = QazoColors.LightOnBackground,
+    surface = QazoColors.LightSurface,
+    onSurface = QazoColors.LightOnSurface,
+    surfaceVariant = QazoColors.LightSurfaceVariant,
+    onSurfaceVariant = QazoColors.LightOnSurfaceVariant,
+    surfaceContainerLowest = QazoColors.LightSurface,
+    surfaceContainerLow = QazoColors.LightSurfaceContainerLow,
+    surfaceContainerHigh = QazoColors.LightSurfaceContainerHigh,
+    outline = QazoColors.LightOutline,
+    outlineVariant = QazoColors.LightOutlineVariant,
+    inverseSurface = QazoColors.LightInverseSurface,
+    inverseOnSurface = QazoColors.LightInverseOnSurface,
+    inversePrimary = QazoColors.LightInversePrimary,
+    error = QazoColors.Error,
+)
 
-    surfaceContainerLow = Color(0xFFFFFFFF),
-    surfaceContainerHigh = Color(0xFFF0F3ED),
-    outlineVariant = Color(0xFFE1E4DC) // Divider (chiziqlar) uchun o'ta mayin rang
-
-
+private val DarkColorScheme = darkColorScheme(
+    primary = QazoColors.DarkPrimary,
+    onPrimary = QazoColors.DarkOnPrimary,
+    primaryContainer = QazoColors.DarkPrimaryContainer,
+    onPrimaryContainer = QazoColors.DarkOnPrimaryContainer,
+    secondary = QazoColors.DarkSecondary,
+    onSecondary = QazoColors.DarkOnSecondary,
+    secondaryContainer = QazoColors.DarkSecondaryContainer,
+    onSecondaryContainer = QazoColors.DarkOnSecondaryContainer,
+    tertiary = QazoColors.DarkTertiary,
+    onTertiary = QazoColors.DarkOnTertiary,
+    tertiaryContainer = QazoColors.DarkTertiaryContainer,
+    onTertiaryContainer = QazoColors.DarkOnTertiaryContainer,
+    background = QazoColors.DarkBackground,
+    onBackground = QazoColors.DarkOnBackground,
+    surface = QazoColors.DarkSurface,
+    onSurface = QazoColors.DarkOnSurface,
+    surfaceVariant = QazoColors.DarkSurfaceVariant,
+    onSurfaceVariant = QazoColors.DarkOnSurfaceVariant,
+    surfaceContainerLowest = QazoColors.DarkBackground,
+    surfaceContainerLow = QazoColors.DarkSurfaceContainerLow,
+    surfaceContainerHigh = QazoColors.DarkSurfaceContainerHigh,
+    outline = QazoColors.DarkOutline,
+    outlineVariant = QazoColors.DarkOutlineVariant,
+    inverseSurface = QazoColors.DarkInverseSurface,
+    inverseOnSurface = QazoColors.DarkInverseOnSurface,
+    inversePrimary = QazoColors.DarkInversePrimary,
+    error = QazoColors.Error,
 )
 
 @Composable
 fun QazoTrackerTheme(
     darkTheme: Boolean = isSystemInDarkTheme(),
     dynamicColor: Boolean = false,
-    content: @Composable () -> Unit
+    content: @Composable () -> Unit,
 ) {
-    val colorScheme = when {
-        dynamicColor && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S -> {
-            val context = LocalContext.current
-            if (darkTheme) dynamicDarkColorScheme(context) else dynamicLightColorScheme(context)
-        }
-        darkTheme -> DarkColorScheme
-        else -> LightColorScheme
-    }
-
-    MaterialTheme(
-        colorScheme = colorScheme,
-        typography = AppTypography, // Boya yozgan shriftimizni ham shu yerga qo'shib ketamiz
-        content = { content() }    // 🔥 MANA SHU JOYI: Lambdani to'g'ridan-to'g'ri emas, content() deb chaqirib uzatamiz!
-    )
+    // Wallpaper palette'i brand ranglarini buzmasligi uchun dynamic color qo'llanmaydi.
+    val colorScheme = if (darkTheme) DarkColorScheme else LightColorScheme
+    MaterialTheme(colorScheme = colorScheme, typography = AppTypography, content = content)
 }

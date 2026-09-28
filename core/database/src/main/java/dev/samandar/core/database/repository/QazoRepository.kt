@@ -7,6 +7,8 @@ import dev.samandar.core.database.dao.QazoLogAndStreakDao
 import dev.samandar.core.database.entity.QazoCalendarEntity
 import dev.samandar.core.database.entity.QazoEntity
 import dev.samandar.core.database.entity.StreakEntity
+import dev.samandar.core.database.calculation.OnboardingInput
+import dev.samandar.core.database.calculation.QazoCalculator
 import dev.samandar.core.model.NamozType
 import dev.samandar.core.model.UzbekRegion
 import dev.samandar.core.model.toAladhanCityName
@@ -35,6 +37,7 @@ class QazoRepository @Inject constructor(
     private val qazoLogAndStreakDao: QazoLogAndStreakDao,
     private val userPreferences: UserPreferences,
     private val prayerApi: PrayerApi,
+    private val qazoCalculator: QazoCalculator,
 ) {
     private val repositoryScope = CoroutineScope(Dispatchers.IO)
     private val writeMutex = Mutex()
@@ -113,38 +116,42 @@ class QazoRepository @Inject constructor(
     }
 
     /**
-     * ✅ TUZATILDI: qazo hisoblashning yagona boshlang'ich nuqtasi endi
-     * `startPrayingYear` (foydalanuvchi namoz o'qishni/tracking'ni boshlagan
-     * yil) — `baloghatYear` EMAS. `baloghatYear` faqat ma'lumot sifatida
-     * (masalan Profile ekranida) saqlanib qoladi, lekin qazo hisob-kitobiga
-     * endi umuman ta'sir qilmaydi.
-     *
-     * Shu sababli endi "backlog + already-prayed" ikki bosqichli seed kerak
-     * emas — hammasi startPrayingYear'dan boshlab oddiy "hali o'qilmagan"
-     * holatda seed qilinadi, xuddi foydalanuvchi shu kundan tracking'ni
-     * boshlagandek.
+     * Fallback seeding: [qazoDao] bo'sh bo'lsa (masalan, DB tozalanib ketgan, lekin
+     * onboarding preferences saqlanib qolgan holatda), onboardingda ishlatilgan bilan
+     * BIR XIL [QazoCalculator] orqali qayta hisoblaydi — shu bilan uzilish, uzrli
+     * kunlar va oldindan o'qilgan qazolar bu yerda ham hurmat qilinadi.
      */
-
-
     suspend fun seedIfEmpty() = withContext(Dispatchers.IO) {
         if (!userPreferences.isOnboardingCompleted.first()) return@withContext
 
+        val name = userPreferences.userName.first()
+        val isMale = userPreferences.userIsMale.first()
+        val birthDate = userPreferences.birthDate.first()
         val baloghatDate = userPreferences.baloghatDate.first()
         val startPrayingDate = userPreferences.startPrayingDate.first()
+        val dailyTargetValue = userPreferences.dailyTarget.take(1).first()
 
         if (qazoDao.getAllQazoFlow().take(1).first().isEmpty()) {
-            val totalDebtDays = ChronoUnit.DAYS.between(baloghatDate, startPrayingDate)
-                .toInt()
-                .coerceAtLeast(0)
-            val dailyTarget = userPreferences.dailyTarget.take(1).first()
+            val input = OnboardingInput(
+                name = name,
+                isMale = isMale,
+                birthDate = birthDate,
+                baloghatDate = baloghatDate,
+                startPrayingDate = startPrayingDate,
+                interruptionDays = userPreferences.interruptionDays.first(),
+                preAppQazoDays = userPreferences.preAppQazoDays.first(),
+                excusedPrayerDays = userPreferences.excusedPrayerDays.first(),
+                dailyTarget = dailyTargetValue,
+            )
+            val qazoProgressList = qazoCalculator.calculate(input)
 
             qazoDao.insertQazoList(
-                NamozType.entries.map { type ->
+                qazoProgressList.map { progress ->
                     QazoEntity(
-                        namozType = type,
-                        totalDays = totalDebtDays,
+                        namozType = progress.namozType,
+                        totalDays = progress.totalNeeded,
                         readDays = 0,
-                        dailyTarget = dailyTarget,
+                        dailyTarget = dailyTargetValue,
                     )
                 }
             )
@@ -154,20 +161,9 @@ class QazoRepository @Inject constructor(
         if (oldestDay == null || LocalDate.parse(oldestDay).isAfter(baloghatDate)) {
             seedCalendarTable(baloghatStart = baloghatDate, trackingStart = startPrayingDate)
         }
-
-        // ✅ TUZATILDI: endi resync FAQAT sanalar oxirgi marta sinxronlangandan
-        // beri HAQIQATDA o'zgargan bo'lsa ishlaydi. Aks holda foydalanuvchining
-        // checklist orqali belgilagan progressi har ilova ochilishida
-        // o'chirilib turardi — bu OG'IR XATO edi.
         syncCalendarStatusesIfDatesChanged(baloghatDate, startPrayingDate)
     }
 
-    /**
-     * ✅ YANGI: `resyncCalendarStatuses()`ni faqat kerak bo'lganda chaqiradi —
-     * ya'ni foydalanuvchi Profile'da balog'at/namoz-boshlash sanasini
-     * o'zgartirganda, yoki bu ilk sozlash bo'lsa. Aks holda hech narsa qilmaydi,
-     * mavjud checklist progressini SAQLAB QOLADI.
-     */
     private suspend fun syncCalendarStatusesIfDatesChanged(
         baloghatDate: LocalDate,
         startPrayingDate: LocalDate,
@@ -182,8 +178,6 @@ class QazoRepository @Inject constructor(
             userPreferences.saveLastSyncedDates(baloghatDate, startPrayingDate)
         }
     }
-
-
 
     suspend fun checkAndProcessMidnightSync() {
         val todayStr = today()
@@ -206,8 +200,6 @@ class QazoRepository @Inject constructor(
         )
         return !gapExists
     }
-
-    // ── Private yordamchilar ────────────────────────────────────────────────
 
     private suspend fun applyIncrement(type: NamozType, targetDay: QazoCalendarEntity) {
         val updatedDay = targetDay.updatedWith(type, increment = true)
@@ -232,11 +224,6 @@ class QazoRepository @Inject constructor(
         NamozType.XUFTON -> xufton
         NamozType.VITR   -> vitr
     }
-
-    /** ✅ Endi `startPrayingYear` asosida — barcha qazo hisob-kitoblari shu yerdan boshlanadi. */
-    /*private suspend fun trackingStartDate(): String =
-        userPreferences.startPrayingDate.first().format(DATE_FMT) // ← LocalDate.of(year, 1, 1) o'rniga to'g'ridan-to'g'ri haqiqiy sana
-*/
     private suspend fun debtStartDate(): String =
         userPreferences.baloghatDate.first().format(DATE_FMT)
 
@@ -244,8 +231,6 @@ class QazoRepository @Inject constructor(
 
     private fun defaultPrayerTimes() =
         PrayerTimesDto("03:30", "05:00", "12:40", "17:25", "19:50", "21:20")
-
-
 
     private suspend fun seedCalendarTable(baloghatStart: LocalDate, trackingStart: LocalDate) {
         val today = LocalDate.now()
@@ -269,9 +254,6 @@ class QazoRepository @Inject constructor(
                 }
             }
             .toList()
-
-        // ✅ TUZATILDI: endi FORCE — birinchi seed vaqtida ham eski
-        // qoldiq ma'lumotlar (bo'lsa) tozalanadi
         qazoCalendarDao.insertCalendarDaysForce(days)
     }
 
@@ -312,24 +294,6 @@ class QazoRepository @Inject constructor(
         return oldest?.qazoDate?.let { runCatching { LocalDate.parse(it) }.getOrNull() }
     }
 
-
-
-
-    /**
-     * ✅ TUZATILDI: endi 🔴 QAZO zona ham FORCE (REPLACE) bilan yoziladi —
-     * oldingi versiyada IGNORE ishlatilgani sabab, agar bazada eski/noto'g'ri
-     * (masalan Auto Backup orqali tiklangan) qatorlar mavjud bo'lsa, ular
-     * hech qachon to'g'rilanmasdi.
-     *
-     * ⚠️ TRADE-OFF: bu zonada foydalanuvchi checklist orqali qo'lda belgilagan
-     * PARTIAL/FULLY_READ progress ham qayta "0"ga tushadi. Bu QASDDAN shunday —
-     * chunki muammoning ildizi aynan shu: eski noto'g'ri "to'liq o'qilgan"
-     * qiymatlar tozalanishi SHART. Agar kelajakda foydalanuvchi haqiqiy
-     * qazo kunini checklist orqali belgilasa, u alohida `markQazoDoneForDate`
-     * orqali yoziladi — resync uni qayta bosib ketmaydi (chunki resync faqat
-     * onboarding sanasi o'zgarganda yoki ilk sozlashda chaqiriladi, har safar
-     * app ochilganda emas).
-     */
     suspend fun resyncCalendarStatuses() = writeMutex.withLock {
         val baloghatDate      = userPreferences.baloghatDate.first()
         val startPrayingDate  = userPreferences.startPrayingDate.first()
@@ -337,15 +301,12 @@ class QazoRepository @Inject constructor(
 
         if (baloghatDate.isAfter(startPrayingDate)) return@withLock
 
-        // 🔴 QAZO zonasi — MAJBURIY "0" (o'qilmagan) qilib qayta yoziladi.
-        // Eski noto'g'ri (masalan avvalgi bugdan qolgan "to'liq o'qilgan")
-        // qiymatlar bu yerda tozalanadi.
         val qazoDays = generateSequence(baloghatDate) { it.plusDays(1) }
             .takeWhile { it.isBefore(startPrayingDate) }
-            .map { QazoCalendarEntity(qazoDate = it.format(DATE_FMT)) } // readCount=0 default
+            .map { QazoCalendarEntity(qazoDate = it.format(DATE_FMT)) }
             .toList()
         if (qazoDays.isNotEmpty()) {
-            qazoCalendarDao.insertCalendarDaysForce(qazoDays)   // ✅ IGNORE emas, endi FORCE
+            qazoCalendarDao.insertCalendarDaysForce(qazoDays)
         }
 
         // 🟢 ADO zonasi — har doim MAJBURIY yashil
@@ -361,8 +322,6 @@ class QazoRepository @Inject constructor(
         if (adoDays.isNotEmpty()) {
             qazoCalendarDao.insertCalendarDaysForce(adoDays)
         }
-
-        // ⚪️ Bugungi kun — faqat yo'q bo'lsa qo'shiladi (checklist progressini saqlaymiz)
         qazoCalendarDao.insertCalendarDaysIfAbsent(
             listOf(QazoCalendarEntity(qazoDate = today.format(DATE_FMT)))
         )

@@ -8,8 +8,8 @@ import kotlinx.coroutines.flow.Flow
 
 interface CalendarRepository {
 
-    /** Berilgan yil uchun barcha kunlarni oqim sifatida qaytaradi */
-    fun getCalendarDays(year: String): Flow<List<CalendarDay>>
+    /** Berilgan yil uchun barcha kunlarni oqim sifatida qaytaradi. */
+    fun getCalendarDays(year: Int): Flow<List<CalendarDay>>
 
     /** Tanlangan kun uchun batafsil ma'lumot */
     suspend fun getDayDetails(date: String): QazoCalendarEntity?

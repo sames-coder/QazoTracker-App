@@ -44,10 +44,6 @@ import androidx.navigation.NavHostController
 import androidx.navigation.compose.currentBackStackEntryAsState
 import dev.samandar.feature.dashboard.R
 
-// ═══════════════════════════════════════════════════════════════════════════════
-// CONSTANTS & MODELS
-// ═══════════════════════════════════════════════════════════════════════════════
-
 private object BottomBarDimens {
     val HEIGHT = 72.dp
     val CONTENT_HEIGHT = 64.dp
@@ -62,44 +58,25 @@ private object BottomBarDimens {
 
 private object BottomBarAnimSpecs {
     val ICON_SCALE: AnimationSpec<Float> = spring(
-        dampingRatio = Spring.DampingRatioMediumBouncy,
+        dampingRatio = Spring.DampingRatioNoBouncy,
         stiffness = Spring.StiffnessMedium,
     )
 
     val LABEL_FADE: AnimationSpec<Float> = tween(durationMillis = 200)
 
     val LABEL_WIDTH: AnimationSpec<Float> = spring(
-        dampingRatio = Spring.DampingRatioMediumBouncy,
+        dampingRatio = Spring.DampingRatioNoBouncy,
         stiffness = Spring.StiffnessMedium,
     )
 
     val FAB_SCALE: AnimationSpec<Float> = spring(
-        dampingRatio = Spring.DampingRatioMediumBouncy,
+        dampingRatio = Spring.DampingRatioNoBouncy,
         stiffness = Spring.StiffnessHigh,
     )
 
     val TINT_CHANGE: AnimationSpec<Color> = tween(durationMillis = 200)
 }
 
-// ═══════════════════════════════════════════════════════════════════════════════
-// MAIN COMPOSABLE
-// ═══════════════════════════════════════════════════════════════════════════════
-
-/**
- * Professional bottom navigation bar with centered FAB.
- *
- * ✨ Key Features:
- * - Smooth, optimal animations
- * - Centered floating action button
- * - Clean Material Design 3 styling
- * - Proper haptic feedback
- * - Efficient state management
- * - Works perfectly with gesture and 3-button navigation
- *
- * ✅ OPTIMAL: navigationBarsPadding() is BACK and CORRECT!
- * Why? We're not using edge-to-edge, so padding is safe and needed.
- * It ensures proper spacing above gesture/3-button navigation.
- */
 @Composable
 fun QazoBottomBarPremium(
     navController: NavHostController,
@@ -109,7 +86,6 @@ fun QazoBottomBarPremium(
     val navBackStackEntry by navController.currentBackStackEntryAsState()
     val currentRoute = navBackStackEntry?.destination?.route
 
-    // Hide bottom bar on onboarding and other non-tabbed screens
     if (currentRoute == Screen.Onboarding::class.qualifiedName) return
 
     val items = rememberBottomNavItems()
@@ -117,15 +93,11 @@ fun QazoBottomBarPremium(
         items.any { it.route::class.qualifiedName == currentRoute }
     }
 
-    // Only show bar if current route is in bottom nav
     if (!isCurrentRouteInBottomBar) return
 
     Column(
         modifier = Modifier
             .fillMaxWidth()
-            // ✅ OPTIMAL: navigationBarsPadding() is BACK!
-            // Now it's safe because we're not using edge-to-edge.
-            // This ensures proper spacing for gesture/3-button navigation.
             .navigationBarsPadding()
             .background(MaterialTheme.colorScheme.surface),
     ) {
@@ -139,7 +111,6 @@ fun QazoBottomBarPremium(
             horizontalArrangement = Arrangement.spacedBy(0.dp, Alignment.CenterHorizontally),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            // Left nav items
             items.take(2).forEach { item ->
                 BottomNavItemView(
                     item = item,
@@ -148,13 +119,9 @@ fun QazoBottomBarPremium(
                     modifier = Modifier.weight(1f),
                 )
             }
-
-            // Center FAB
             Box(modifier = Modifier.weight(1f), contentAlignment = Alignment.Center) {
                 CenterFabButton(onClick = onFabClick)
             }
-
-            // Right nav items
             items.takeLast(2).forEach { item ->
                 BottomNavItemView(
                     item = item,
@@ -167,13 +134,6 @@ fun QazoBottomBarPremium(
     }
 }
 
-// ═══════════════════════════════════════════════════════════════════════════════
-// COMPONENTS
-// ═══════════════════════════════════════════════════════════════════════════════
-
-/**
- * Subtle divider above the bottom bar
- */
 @Composable
 private fun BottomBarDivider() {
     Box(
@@ -186,9 +146,6 @@ private fun BottomBarDivider() {
     )
 }
 
-/**
- * Centered floating action button with optimal press animation
- */
 @Composable
 private fun CenterFabButton(
     onClick: () -> Unit,
@@ -226,20 +183,12 @@ private fun CenterFabButton(
         Icon(
             painter = painterResource(R.drawable.sajda2),
             contentDescription = "Qazo namozlar",
-            tint = Color.White,
+            tint = MaterialTheme.colorScheme.onPrimary,
             modifier = Modifier.size(BottomBarDimens.ICON_SIZE + 4.dp),
         )
     }
 }
 
-/**
- * Individual bottom navigation item with smooth animations
- *
- * Animates:
- * - Icon scale on selection
- * - Icon tint color
- * - Label opacity and width
- */
 @Composable
 private fun BottomNavItemView(
     item: BottomNavItem,
@@ -250,14 +199,11 @@ private fun BottomNavItemView(
     val haptic = LocalHapticFeedback.current
     val interactionSource = remember { MutableInteractionSource() }
 
-    // Icon scale animation: 1.0 → 1.15 when selected
     val iconScale by animateFloatAsState(
         targetValue = if (isSelected) 1.15f else 1f,
         animationSpec = BottomBarAnimSpecs.ICON_SCALE,
         label = "iconScale_${item.title}",
     )
-
-    // Icon color animation: unselected gray → primary color
     val iconTint by animateColorAsState(
         targetValue = if (isSelected) {
             MaterialTheme.colorScheme.primary
@@ -267,8 +213,6 @@ private fun BottomNavItemView(
         animationSpec = BottomBarAnimSpecs.TINT_CHANGE,
         label = "iconTint_${item.title}",
     )
-
-    // Label opacity: 0 → 1 when selected
     val labelAlpha by animateFloatAsState(
         targetValue = if (isSelected) 1f else 0f,
         animationSpec = BottomBarAnimSpecs.LABEL_FADE,
@@ -294,7 +238,6 @@ private fun BottomNavItemView(
             .padding(vertical = 4.dp),
         verticalArrangement = Arrangement.Center,
     ) {
-        // Icon with scale animation
         Icon(
             painter = painterResource(item.icon),
             contentDescription = item.title,
@@ -361,6 +304,8 @@ private fun rememberBottomNavItems() = remember {
  * Navigate with proper backstack management and animations
  */
 private fun navigateToRoute(navController: NavHostController, route: Any) {
+    if (navController.currentDestination?.route == route::class.qualifiedName) return
+
     navController.navigate(route) {
         popUpTo(navController.graph.findStartDestination().id) {
             saveState = true

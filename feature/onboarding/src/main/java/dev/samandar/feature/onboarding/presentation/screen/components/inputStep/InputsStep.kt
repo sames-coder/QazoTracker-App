@@ -72,8 +72,22 @@ fun InputsStep(state: OnboardingUiState, onEvent: (OnboardingEvent) -> Unit, isE
             .padding(horizontal = 24.dp),
         verticalArrangement = Arrangement.Top,
     ) {
-        Spacer(Modifier.height(32.dp))
+        Spacer(Modifier.height(20.dp))
 
+        Text(
+            text = "Shaxsiy rejangiz",
+            style = MaterialTheme.typography.headlineSmall,
+            fontWeight = FontWeight.ExtraBold,
+            color = MaterialTheme.colorScheme.onBackground,
+        )
+        Spacer(Modifier.height(6.dp))
+        Text(
+            text = "Bir necha sodda ma'lumot bilan sizga mos, sokin reja tuzamiz.",
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.78f),
+        )
+
+        Spacer(Modifier.height(28.dp))
         SectionTitle("Ismingiz")
         PremiumTextField(
             value = state.name,
@@ -101,7 +115,7 @@ fun InputsStep(state: OnboardingUiState, onEvent: (OnboardingEvent) -> Unit, isE
         )
         Spacer(Modifier.height(8.dp))
         Text(
-            text = if (state.isMale) "Erkaklar uchun balog'at odatda 12 yosh." else "Ayollar uchun balog'at odatda 9 yosh.",
+            text = "Hisob Hanafiy mazhabi asosida. Balog'at sanasiga ilk alomatni kiriting; aniq eslanmasa, ehtiyotkor taxmin yoki ishonchli olim maslahati afzal.",
             style = MaterialTheme.typography.bodyMedium,
             fontSize = 14.sp,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -151,7 +165,7 @@ fun InputsStep(state: OnboardingUiState, onEvent: (OnboardingEvent) -> Unit, isE
                 PremiumDateRow(
                     label = "Balog'at sanasi",
                     date = state.baloghatDate,
-                    subtitle = if (!state.isBaloghatManuallySet && state.baloghatDate != null) "Taklif — o'zgartirish mumkin" else null,
+                    subtitle = "Ilk balog'at alomati sanasi",
                     isError = state.baloghatDateError != null,
                     onClick = { showBaloghatSheet = true },
                 )
@@ -171,7 +185,7 @@ fun InputsStep(state: OnboardingUiState, onEvent: (OnboardingEvent) -> Unit, isE
 
         Spacer(Modifier.height(8.dp))
         Text(
-            text = "Balog'at sanasi tug'ilgan sana va jinsga qarab avtomatik taklif qilinadi — aniq bilsangiz, o'zgartirishingiz mumkin.",
+            text = "Balog'atda namoz farz bo'ladi. Bu sana yoshi emas, esingizdagi ilk balog'at alomati sanasidir; mazkur hisob taxminiy yo'l-yo'riq bo'lib, fatvo o'rnini bosmaydi.",
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f),
             modifier = Modifier.padding(horizontal = 4.dp),
@@ -190,12 +204,15 @@ fun InputsStep(state: OnboardingUiState, onEvent: (OnboardingEvent) -> Unit, isE
         LaunchedEffect(selectedTargetIndex) {
             targetPillProgress.animateTo(
                 targetValue = selectedTargetIndex.toFloat(),
-                animationSpec = spring(dampingRatio = 0.75f, stiffness = Spring.StiffnessMediumLow),
+                animationSpec = spring(
+                    dampingRatio = Spring.DampingRatioNoBouncy,
+                    stiffness = Spring.StiffnessMediumLow,
+                ),
             )
         }
 
         Text(
-            text = "Kunlik maqsad",
+            text = "Kunlik reja (har bir namoz turi uchun)",
             style = MaterialTheme.typography.labelLarge,
             fontWeight = FontWeight.Bold,
             color = MaterialTheme.colorScheme.primary,
@@ -275,11 +292,10 @@ fun InputsStep(state: OnboardingUiState, onEvent: (OnboardingEvent) -> Unit, isE
         )
     }
     if (showBaloghatSheet) {
-        val minAge = if (state.isMale) 12L else 9L
         PremiumDatePickerSheet(
             title = "Balog'at sanasini tanlang",
-            initialDate = state.baloghatDate ?: (state.birthDate?.plusYears(minAge) ?: today),
-            minDate = state.birthDate?.plusYears(minAge) ?: LocalDate.of(1940, 1, 1),
+            initialDate = state.baloghatDate ?: state.birthDate ?: today,
+            minDate = state.birthDate ?: LocalDate.of(1940, 1, 1),
             maxDate = today,
             onDismiss = { showBaloghatSheet = false },
             onDateSelected = { onEvent(OnboardingEvent.BaloghatDateChanged(it)) },

@@ -38,8 +38,6 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.util.lerp
 import dev.samandar.core.designsystem.R
-import kotlinx.coroutines.delay
-import kotlinx.coroutines.launch
 import kotlin.math.min
 
 data class TopBarAction(
@@ -52,7 +50,7 @@ data class TopBarAction(
 @Composable
 fun TopBar(
     scrollValue: Int,
-    onBack: () -> Unit,
+    onBack: (() -> Unit)? = null,
     title: Int,
     subtitle: Int,
 ) {
@@ -62,7 +60,6 @@ fun TopBar(
         modifier = Modifier
             .fillMaxWidth()
             .statusBarsPadding()
-
     ) {
        Box(
             modifier = Modifier
@@ -81,7 +78,7 @@ fun TopBar(
             title = stringResource(title),
             subtitle = stringResource(subtitle),
             onBack = onBack,
-            showDivider = false // Shisha effektiga moslab divider o'chiriladi
+            showDivider = false
         )
     }
 }
@@ -92,18 +89,15 @@ fun PremiumBackButton(
     modifier: Modifier = Modifier
 ) {
     val haptic = LocalHapticFeedback.current
-    var isEnabled by remember { mutableStateOf(true) }
-    val scope = rememberCoroutineScope()
-
     val interactionSource = remember { MutableInteractionSource() }
     val isPressed by interactionSource.collectIsPressedAsState()
 
     // Professional bosilish (scale) animatsiyasi
     val scale by animateFloatAsState(
-        targetValue = if (isPressed) 0.82f else 1f,
+        targetValue = if (isPressed) 0.92f else 1f,
         animationSpec = spring(
-            dampingRatio = Spring.DampingRatioMediumBouncy,
-            stiffness = Spring.StiffnessMediumLow
+            dampingRatio = Spring.DampingRatioNoBouncy,
+            stiffness = Spring.StiffnessMedium,
         ),
         label = "back_button_scale"
     )
@@ -118,15 +112,9 @@ fun PremiumBackButton(
             .clickable(
                 interactionSource = interactionSource,
                 indication = ripple(bounded = true, color = MaterialTheme.colorScheme.primary),
-                enabled = isEnabled
             ) {
                 haptic.performHapticFeedback(HapticFeedbackType.LongPress)
-                isEnabled = false
                 onClick()
-                scope.launch {
-                    delay(400) // Double-click oldini olish uchun debounce
-                    isEnabled = true
-                }
             },
         contentAlignment = Alignment.Center
     ) {
@@ -149,7 +137,10 @@ private fun PremiumActionButton(action: TopBarAction) {
 
     val scale by animateFloatAsState(
         targetValue = if (isPressed) 0.88f else 1f,
-        animationSpec = spring(dampingRatio = 0.55f, stiffness = 600f),
+        animationSpec = spring(
+            dampingRatio = Spring.DampingRatioNoBouncy,
+            stiffness = Spring.StiffnessHigh,
+        ),
         label = "action_scale"
     )
     val bgAlpha by animateFloatAsState(
@@ -244,11 +235,10 @@ fun AppTopBar(
                 .height(if (subtitle != null) 68.dp else 56.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            // 1. Navigation Icon (chapda)
             Box(
                 modifier = Modifier
                     .size(56.dp)
-                    .padding(start = 12.dp), // Chapdan kichikroq joy tashlash uchun
+                    .padding(start = 12.dp),
                 contentAlignment = Alignment.Center
             ) {
                 if (navigationIcon != null) {
@@ -313,4 +303,3 @@ fun AppTopBar(
         }
     }
 }
-

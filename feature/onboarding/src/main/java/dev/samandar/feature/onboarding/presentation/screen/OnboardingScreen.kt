@@ -1,7 +1,6 @@
 package dev.samandar.feature.onboarding.presentation.screen
 
 import androidx.compose.animation.AnimatedContent
-import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateFloatAsState
@@ -40,13 +39,16 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.ArrowBackIosNew
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Button
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
@@ -61,10 +63,12 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dev.samandar.feature.onboarding.presentation.OnboardingEvent
 import dev.samandar.feature.onboarding.presentation.OnboardingViewModel
 import dev.samandar.feature.onboarding.presentation.screen.components.inputStep.InputsStep
 import dev.samandar.feature.onboarding.presentation.screen.components.introStep.IntroStep
+import dev.samandar.feature.onboarding.presentation.screen.components.questionsStep.QuestionsStep
 import dev.samandar.feature.onboarding.presentation.screen.components.resultStep.ResultStep
 import java.time.LocalDate
 
@@ -74,14 +78,34 @@ fun OnboardingScreen(
     onNavigateToMain: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val state by viewModel.uiState.collectAsState()
+    val state by viewModel.uiState.collectAsStateWithLifecycle()
     val focusManager = LocalFocusManager.current
-
+    val snackbarHostState = remember { SnackbarHostState() }
 
     LaunchedEffect(state.isSaveSuccess) {
         if (state.isSaveSuccess) {
             onNavigateToMain()
         }
+    }
+    LaunchedEffect(state.saveError) {
+        state.saveError?.let { snackbarHostState.showSnackbar(it) }
+    }
+    state.restoreDialog?.let { dialog ->
+        AlertDialog(
+            onDismissRequest = viewModel::dismissRestoreDialog,
+            title = { Text(dialog.title, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold) },
+            text = { Text(dialog.message, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant) },
+            dismissButton = {
+                androidx.compose.material3.TextButton(onClick = viewModel::dismissRestoreDialog) {
+                    Text("Hozircha emas")
+                }
+            },
+            confirmButton = {
+                Button(onClick = viewModel::restoreFromGoogleDrive) {
+                    Text(if (dialog.canTryAnotherAccount) "Boshqa hisobni tanlash" else "Qayta urinish")
+                }
+            },
+        )
     }
     Scaffold(
         modifier = modifier
@@ -91,9 +115,12 @@ fun OnboardingScreen(
                 indication = null
             ) { focusManager.clearFocus() }, // Bo'sh joy bosilganda klaviatura yopiladi
         containerColor = MaterialTheme.colorScheme.background,
+        snackbarHost = { SnackbarHost(snackbarHostState) },
         bottomBar = {
+            if (state.currentStep > 1) {
             OnboardingBottomBar(
                 currentStep = state.currentStep,
+                totalSteps = state.totalSteps,
                 isLoading = state.isLoading,
                 onNext = {
                     focusManager.clearFocus()
@@ -108,6 +135,7 @@ fun OnboardingScreen(
                     viewModel.onEvent(OnboardingEvent.CompleteOnboarding)
                 }
             )
+            }
         }
     ) { padding ->
         Column(
@@ -115,13 +143,16 @@ fun OnboardingScreen(
                 .fillMaxSize()
                 .padding(padding)
         ) {
-            PremiumProgressTracker(
-                currentStep = state.currentStep,
-                totalSteps = 3,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 24.dp, vertical = 16.dp)
-            )
+            // Intro (1-qadam)da progress ko'rsatkichi ortiqcha — faqat 2-4 qadamda ko'rsatiladi
+            if (state.currentStep > 1) {
+                PremiumProgressTracker(
+                    currentStep = state.currentStep - 1,
+                    totalSteps = state.totalSteps - 1,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 24.dp, vertical = 16.dp)
+                )
+            }
 
             AnimatedContent(
                 targetState = state.currentStep,
@@ -147,14 +178,18 @@ fun OnboardingScreen(
                 modifier = Modifier.fillMaxSize()
             ) { step ->
                 when (step) {
-                    1 -> IntroStep()
+                    1 -> IntroStep(
+                        isRestoring = state.isDriveRestoreInProgress,
+                        onStartNew = { viewModel.onEvent(OnboardingEvent.NextStepClicked) },
+                        onRestore = viewModel::restoreFromGoogleDrive,
+                    )
                     2 -> InputsStep(
                         state = state,
                         onEvent = viewModel::onEvent,
                         isError = state.nameError != null
                     )
-
-                    3 -> ResultStep(state = state)
+                    3 -> QuestionsStep(state = state, onEvent = viewModel::onEvent)
+                    4 -> ResultStep(state = state)
                 }
             }
         }
@@ -175,7 +210,7 @@ fun PremiumProgressTracker(
     val animatedProgress by animateFloatAsState(
         targetValue = targetProgress,
         animationSpec = spring(
-            dampingRatio = 0.75f, // Tebranishlarsiz silliq to'lish
+            dampingRatio = Spring.DampingRatioNoBouncy,
             stiffness = Spring.StiffnessMediumLow
         ),
         label = "lineProgress"
@@ -192,8 +227,8 @@ fun PremiumProgressTracker(
             verticalAlignment = Alignment.CenterVertically
         ) {
             Text(
-                text = "$currentStep - BOSQICH", // 🔥 "MADAM" o'rniga eng toza va vazmin termin
-                style = MaterialTheme.typography.bodyMedium, // Shriftdagi yangi labelLarge ishlatildi
+                text = "$currentStep - BOSQICH",
+                style = MaterialTheme.typography.bodyMedium,
                 fontWeight = FontWeight.Bold,
                 color = MaterialTheme.colorScheme.primary,
                 letterSpacing = 0.5.sp
@@ -209,27 +244,23 @@ fun PremiumProgressTracker(
         }
 
         // ── APPLE STYLE SEAMLESS PROGRESS LINE (Yaxlit silliq chiziq) ──
-        // Alohida nuqta-nuqta piller o'rniga, Apple ilovalaridagi kabi bitta to'lib boruvchi yaxlit premium chiziq
         Box(
             modifier = Modifier
                 .fillMaxWidth()
-                .height(6.dp) // Ixcham va zamonaviy chiziq qalinligi
+                .height(6.dp)
                 .clip(CircleShape)
-                .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.4f)) // Orqa fon liniyasi
+                .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.4f))
         ) {
             Box(
                 modifier = Modifier
-                    .fillMaxWidth(animatedProgress) // Silliq kengayish
+                    .fillMaxWidth(animatedProgress)
                     .fillMaxSize()
                     .clip(CircleShape)
-                    .background(MaterialTheme.colorScheme.primary) // To'luvchi asosiy chiziq
+                    .background(MaterialTheme.colorScheme.primary)
             )
         }
     }
 }
-
-
-
 
 
 private val UZ_MONTHS = listOf(
@@ -246,12 +277,14 @@ fun Long.toLocalDateUtc(): LocalDate =
 @Composable
 fun OnboardingBottomBar(
     currentStep: Int,
+    totalSteps: Int,
     isLoading: Boolean,
     onNext: () -> Unit,
     onBack: () -> Unit,
     onFinish: () -> Unit,
 ) {
     val haptic = LocalHapticFeedback.current
+    val isLastStep = currentStep == totalSteps
 
     Box(
         modifier = Modifier
@@ -262,41 +295,37 @@ fun OnboardingBottomBar(
                 bottom = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
             )
     ) {
-        // 🔥 spacedBy olib tashlandi. Animatsiya silliq bo'lishi uchun Spacer ishlatamiz.
         Row(
             modifier = Modifier.fillMaxWidth(),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            // ── ORQAGA TUGMASI (Kengayish va Paydo bo'lish silliq animatsiyasi) ──
-            AnimatedVisibility(
+            // ── ORQAGA TUGMASI ──
+            androidx.compose.animation.AnimatedVisibility(
                 visible = currentStep > 1,
-                // 🔥 Kengayish (expand) va paydo bo'lish silliq ulandi
                 enter = fadeIn(tween(300)) + expandHorizontally(
                     animationSpec = spring(
-                        dampingRatio = 0.7f,
-                        stiffness = Spring.StiffnessMediumLow
+                        dampingRatio = Spring.DampingRatioNoBouncy,
+                        stiffness = Spring.StiffnessMediumLow,
                     ),
                     expandFrom = Alignment.Start
                 ),
                 exit = fadeOut(tween(200)) + shrinkHorizontally(
                     animationSpec = spring(
-                        dampingRatio = 0.8f,
-                        stiffness = Spring.StiffnessMediumLow
+                        dampingRatio = Spring.DampingRatioNoBouncy,
+                        stiffness = Spring.StiffnessMediumLow,
                     ),
                     shrinkTowards = Alignment.Start
                 )
             ) {
-                // Spacer'ni AnimatedVisibility ichiga oldik, shunda sakrash (jump) bo'lmaydi!
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     val interactionSource = remember { MutableInteractionSource() }
                     val isPressed by interactionSource.collectIsPressedAsState()
 
-                    // iOS prujinali scale va alpha
                     val scale by animateFloatAsState(
                         targetValue = if (isPressed) 0.85f else 1f,
                         animationSpec = spring(
-                            dampingRatio = 0.6f,
-                            stiffness = Spring.StiffnessMedium
+                            dampingRatio = Spring.DampingRatioNoBouncy,
+                            stiffness = Spring.StiffnessMedium,
                         ),
                         label = "backScale"
                     )
@@ -309,7 +338,7 @@ fun OnboardingBottomBar(
                     Box(
                         modifier = Modifier
                             .size(56.dp)
-                            .graphicsLayer { // 🚀 GPU tezlashtirish
+                            .graphicsLayer {
                                 scaleX = scale
                                 scaleY = scale
                                 this.alpha = alpha
@@ -321,7 +350,7 @@ fun OnboardingBottomBar(
                                 interactionSource = interactionSource,
                                 indication = null
                             ) {
-                                haptic.performHapticFeedback(HapticFeedbackType.LongPress) // Mayin vibro
+                                haptic.performHapticFeedback(HapticFeedbackType.LongPress)
                                 onBack()
                             },
                         contentAlignment = Alignment.Center
@@ -333,19 +362,20 @@ fun OnboardingBottomBar(
                             modifier = Modifier.size(20.dp)
                         )
                     }
-
-                    // Kengayish silliq ishlashi uchun bo'shliq shu yerga ko'chirildi
                     Spacer(modifier = Modifier.width(16.dp))
                 }
             }
 
-            // ── ASOSIY TUGMA (Kapsula shakli va moslashuvchan kenglik) ──
+            // ── ASOSIY TUGMA ──
             val nextInteraction = remember { MutableInteractionSource() }
             val nextPressed by nextInteraction.collectIsPressedAsState()
 
             val nextScale by animateFloatAsState(
                 targetValue = if (nextPressed) 0.94f else 1f,
-                animationSpec = spring(dampingRatio = 0.6f, stiffness = Spring.StiffnessMedium),
+                animationSpec = spring(
+                    dampingRatio = Spring.DampingRatioNoBouncy,
+                    stiffness = Spring.StiffnessMedium,
+                ),
                 label = "nextScale"
             )
             val nextAlpha by animateFloatAsState(
@@ -361,7 +391,7 @@ fun OnboardingBottomBar(
 
             Box(
                 modifier = Modifier
-                    .weight(1f) // Orqaga tugmasi paydo bo'lganda, smooth qisqaradi!
+                    .weight(1f)
                     .height(56.dp)
                     .graphicsLayer {
                         scaleX = nextScale
@@ -376,15 +406,14 @@ fun OnboardingBottomBar(
                         indication = null
                     ) {
                         haptic.performHapticFeedback(HapticFeedbackType.LongPress)
-                        if (currentStep == 3) onFinish() else onNext()
+                        if (isLastStep) onFinish() else onNext()
                     },
                 contentAlignment = Alignment.Center
             ) {
-                // 🔥 Yozuvlar va Loading Apple style'da pastdan tepaga silliq almashadi
                 AnimatedContent(
                     targetState = when {
                         isLoading -> 0
-                        currentStep == 3 -> 2
+                        isLastStep -> 2
                         else -> 1
                     },
                     transitionSpec = {
@@ -394,21 +423,21 @@ fun OnboardingBottomBar(
                         } else {
                             (slideInVertically(
                                 spring(
-                                    dampingRatio = 0.8f,
-                                    stiffness = Spring.StiffnessMediumLow
+                                    dampingRatio = Spring.DampingRatioNoBouncy,
+                                    stiffness = Spring.StiffnessMediumLow,
                                 )
                             ) { it / 2 } + fadeIn(tween(250))) togetherWith
                                     (slideOutVertically(
                                         spring(
-                                            dampingRatio = 0.8f,
-                                            stiffness = Spring.StiffnessMediumLow
+                                            dampingRatio = Spring.DampingRatioNoBouncy,
+                                            stiffness = Spring.StiffnessMediumLow,
                                         )
                                     ) { -it / 2 } + fadeOut(tween(250)))
                         }
                     },
                     label = "ButtonContent"
-                ) { state ->
-                    when (state) {
+                ) { buttonState ->
+                    when (buttonState) {
                         0 -> CircularProgressIndicator(
                             modifier = Modifier.size(24.dp),
                             color = MaterialTheme.colorScheme.primary,

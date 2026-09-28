@@ -16,6 +16,6 @@ class AppClass : Application(), Configuration.Provider {
     override val workManagerConfiguration: Configuration
         get() = Configuration.Builder()
             .setWorkerFactory(workerFactory)
-            .setMinimumLoggingLevel(android.util.Log.INFO) // Qo'shimcha qulaylik
+            .setMinimumLoggingLevel(android.util.Log.INFO)
             .build()
 }

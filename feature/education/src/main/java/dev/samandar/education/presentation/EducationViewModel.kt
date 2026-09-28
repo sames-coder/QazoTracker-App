@@ -10,9 +10,12 @@ import dev.samandar.education.presentation.mvi.EducationIntent
 import dev.samandar.education.presentation.mvi.EducationState
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.receiveAsFlow
+import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import javax.inject.Inject
@@ -69,9 +72,14 @@ class EducationViewModel @Inject constructor(
     }
 
     // Ma'lum bir ID bo'yicha maqolani state'dan topib beruvchi funksiya
-    fun getArticleById(articleId: String): StateFlow<Article?> {
-        return MutableStateFlow(_state.value.articles.find { it.id == articleId }).asStateFlow()
-    }
+    fun getArticleById(articleId: String): StateFlow<Article?> =
+        state
+            .map { it.articles.find { article -> article.id == articleId } }
+            .stateIn(
+                scope = viewModelScope,
+                started = SharingStarted.WhileSubscribed(5_000),
+                initialValue = state.value.articles.find { it.id == articleId },
+            )
 
     private fun it_articlesNotEmpty(): Boolean = _state.value.articles.isNotEmpty()
 

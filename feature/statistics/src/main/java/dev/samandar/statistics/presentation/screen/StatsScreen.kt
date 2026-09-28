@@ -42,7 +42,6 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
@@ -54,7 +53,9 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.hilt.navigation.compose.hiltViewModel
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dev.samandar.core.designsystem.component.TopBar
+import dev.samandar.core.designsystem.motion.QazoScreenReveal
 import dev.samandar.statistics.R
 import dev.samandar.statistics.domain.model.DailyProgress
 import dev.samandar.statistics.domain.model.DayStatus
@@ -89,15 +90,15 @@ data class StatsUiState(
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
 fun StatsRoute(
-    onBack: () -> Unit,
+    onBack: (() -> Unit)? = null,
     modifier: Modifier = Modifier,
     viewModel: StatsViewModel = hiltViewModel(),
 ) {
-    val uiState by viewModel.uiState.collectAsState()
-    val monthlyUiState by viewModel.monthlyUiState.collectAsState()
-    val namozTypeStats by viewModel.namozTypeStats.collectAsState()
-    val streakStats by viewModel.streakStats.collectAsState()
-    val estimatedFinishDate by viewModel.estimatedFinishDate.collectAsState() // ✅ YANGI
+    val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+    val monthlyUiState by viewModel.monthlyUiState.collectAsStateWithLifecycle()
+    val namozTypeStats by viewModel.namozTypeStats.collectAsStateWithLifecycle()
+    val streakStats by viewModel.streakStats.collectAsStateWithLifecycle()
+    val estimatedFinishDate by viewModel.estimatedFinishDate.collectAsStateWithLifecycle()
 
 
 
@@ -128,7 +129,7 @@ fun StatsScreen(
     namozTypeStats: List<NamozTypeStat>,
     streakStats: StreakStats,
     estimatedFinishDate: String,
-    onBack: () -> Unit,
+    onBack: (() -> Unit)? = null,
     onPreviousWeek: () -> Unit,
     onNextWeek: () -> Unit,
     onCurrentWeek: () -> Unit,
@@ -165,36 +166,44 @@ fun StatsScreen(
             ) {
                 Spacer(Modifier.height(16.dp))
 
-                StreakCard(stats = streakStats)
+                QazoScreenReveal(index = 0) {
+                    StreakCard(stats = streakStats)
+                }
 
                 Spacer(Modifier.height(16.dp))
 
 
                 // ── Haftalik statistika kartasi ───────────────────────────
-                WeeklyStatsCard(
-                    uiState = uiState,
-                    onPreviousWeek = onPreviousWeek,
-                    onNextWeek = onNextWeek,
-                    onCurrentWeek = onCurrentWeek,
-                    onRetry = onRetry,
-                )
+                QazoScreenReveal(index = 1) {
+                    WeeklyStatsCard(
+                        uiState = uiState,
+                        onPreviousWeek = onPreviousWeek,
+                        onNextWeek = onNextWeek,
+                        onCurrentWeek = onCurrentWeek,
+                        onRetry = onRetry,
+                    )
+                }
                 Spacer(Modifier.height(16.dp))
 
-                MonthlyQazoWaveCard(
-                    uiState = monthlyUiState,
-                    onPreviousMonth = onPreviousMonth,
-                    onNextMonth = onNextMonth,
-                    onCurrentMonth = onCurrentMonth,
-                    onRetry = onRetryMonthly,
-                )
+                QazoScreenReveal(index = 2) {
+                    MonthlyQazoWaveCard(
+                        uiState = monthlyUiState,
+                        onPreviousMonth = onPreviousMonth,
+                        onNextMonth = onNextMonth,
+                        onCurrentMonth = onCurrentMonth,
+                        onRetry = onRetryMonthly,
+                    )
+                }
                 Spacer(Modifier.height(16.dp))
 
 
                 if (namozTypeStats.isNotEmpty()) {
-                    NamozTypeBreakdownCard(
-                        stats = namozTypeStats,
-                        estimatedFinishDate = estimatedFinishDate,
-                    )
+                    QazoScreenReveal(index = 3) {
+                        NamozTypeBreakdownCard(
+                            stats = namozTypeStats,
+                            estimatedFinishDate = estimatedFinishDate,
+                        )
+                    }
                     Spacer(Modifier.height(16.dp))
                 }
                 Spacer(Modifier.height(24.dp))

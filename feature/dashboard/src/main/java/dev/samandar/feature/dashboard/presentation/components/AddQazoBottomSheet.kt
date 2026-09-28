@@ -235,7 +235,7 @@ fun GlobalStylePrayerCard(
 
     val animatedHeight by animateDpAsState(
         targetValue = if (isSelected) 170.dp else 115.dp,
-        animationSpec = spring(dampingRatio = 0.85f, stiffness = 300f),
+        animationSpec = spring(dampingRatio = Spring.DampingRatioNoBouncy, stiffness = 300f),
         label = "cardHeightAnim"
     )
 
@@ -259,7 +259,10 @@ fun GlobalStylePrayerCard(
     )
     val iconScale by animateFloatAsState(
         targetValue = if (isSelected) 1f else 0f,
-        animationSpec = spring(dampingRatio = 0.55f, stiffness = Spring.StiffnessMediumLow),
+        animationSpec = spring(
+            dampingRatio = Spring.DampingRatioNoBouncy,
+            stiffness = Spring.StiffnessMediumLow,
+        ),
         label = "checkIconScale",
     )
 

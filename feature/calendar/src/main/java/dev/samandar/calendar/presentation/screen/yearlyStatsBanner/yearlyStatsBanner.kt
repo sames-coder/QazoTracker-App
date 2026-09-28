@@ -19,7 +19,6 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -29,32 +28,21 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import dev.samandar.calendar.domain.model.CalendarDay
+import dev.samandar.calendar.domain.model.CalendarYearSummary
 import dev.samandar.calendar.presentation.screen.CalendarColors
 import dev.samandar.calendar.presentation.screen.progressColor
-import dev.samandar.core.database.entity.QazoDayStatus
-import java.time.LocalDate
 
 // 🎨 RANG PALITRA
 
 @Composable
 fun YearlyStatsBanner(
-    days: List<CalendarDay>,
-    today: LocalDate,
+    summary: CalendarYearSummary,
     selectedYear: Int,
 ) {
-    val pastDays = remember(days, today) {
-        days.filter {
-            !it.isPadding &&
-                    !it.date.isAfter(today) &&
-                    it.status != QazoDayStatus.NOT_APPLICABLE
-        }
-    }
-
-    val total = pastDays.size.coerceAtLeast(1)
-    val fullyRead = pastDays.count { it.status == QazoDayStatus.FULLY_READ }
-    val partial = pastDays.count { it.status == QazoDayStatus.PARTIAL }
-    val notRead = pastDays.count { it.status == QazoDayStatus.NOT_READ }
+    val total = summary.trackedDays.coerceAtLeast(1)
+    val fullyRead = summary.fullyReadDays
+    val partial = summary.partiallyReadDays
+    val notRead = summary.unreadDays
 
     // 📊 Foiz hisobni aniqlaymiz
     val pct = fullyRead.toFloat() / total
@@ -62,23 +50,20 @@ fun YearlyStatsBanner(
     val notReadPct = notRead.toFloat() / total
 
     // 🎭 Malumotlarga asoslanib background rangini tanlaymiz
-    val backgroundColor = remember(fullyRead, partial, notRead) {
-        when {
-            fullyRead > total * 0.6f -> CalendarColors.FullyRead.copy(alpha = 0.1f)
-            partial > total * 0.4f -> CalendarColors.Partial.copy(alpha = 0.1f)
-            else -> CalendarColors.NotRead.copy(alpha = 0.1f)
-        }
+    val backgroundColor = when {
+        fullyRead > total * 0.6f -> CalendarColors.FullyRead.copy(alpha = 0.1f)
+        partial > total * 0.4f -> CalendarColors.Partial.copy(alpha = 0.1f)
+        else -> CalendarColors.NotRead.copy(alpha = 0.1f)
     }
 
     // 🌈 Dinamik gradient background
-    val gradientBrush = remember(fullyRead, partial, notRead) {
-        val colors = listOf(
+    val gradientBrush = Brush.linearGradient(
+        colors = listOf(
             CalendarColors.FullyRead.copy(alpha = 0.12f * (fullyRead.toFloat() / total)),
             CalendarColors.Partial.copy(alpha = 0.10f * (partial.toFloat() / total)),
             CalendarColors.NotRead.copy(alpha = 0.08f * (notRead.toFloat() / total)),
-        )
-        Brush.linearGradient(colors = colors)
-    }
+        ),
+    )
 
     // ✨ Animatsiyalar
     val animPct by animateFloatAsState(
@@ -131,7 +116,7 @@ fun YearlyStatsBanner(
                 animPct = animPct,
                 progressColor = animProgressColor,
                 fullyRead = fullyRead,
-                totalDays = pastDays.size,
+                totalDays = summary.trackedDays,
                 pct = pct
             )
         }

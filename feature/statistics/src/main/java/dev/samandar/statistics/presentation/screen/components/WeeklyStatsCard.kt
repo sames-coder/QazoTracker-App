@@ -290,7 +290,7 @@ private fun WeekHeader(
         ) {
             AnimatedVisibility(
                 visible = weekOffset != 0,
-                enter = fadeIn(tween(200)) + scaleIn(initialScale = 0.75f, animationSpec = spring(Spring.DampingRatioMediumBouncy)),
+                enter = fadeIn(tween(200)) + scaleIn(initialScale = 0.9f, animationSpec = spring(Spring.DampingRatioNoBouncy)),
                 exit = fadeOut(tween(150)) + scaleOut(targetScale = 0.75f),
             ) {
                 NavBtn(
@@ -378,7 +378,7 @@ private fun BarChartSection(
             launch {
                 tooltipScale.animateTo(
                     targetValue = 1f,
-                    animationSpec = spring(Spring.DampingRatioMediumBouncy, Spring.StiffnessMedium),
+                    animationSpec = spring(Spring.DampingRatioNoBouncy, Spring.StiffnessMedium),
                 )
             }
             tooltipAlpha.animateTo(1f, tween(130, easing = FastOutSlowInEasing))
@@ -404,12 +404,12 @@ private fun BarChartSection(
 
                 val scale by animateFloatAsState(
                     targetValue = if (isPressed) 0.92f else 1f,
-                    animationSpec = spring(Spring.DampingRatioMediumBouncy, Spring.StiffnessMedium),
+                    animationSpec = spring(Spring.DampingRatioNoBouncy, Spring.StiffnessMedium),
                     label = "scale_$i",
                 )
                 val elevation by animateFloatAsState(
                     targetValue = if (isPressed) 6f else 0f,
-                    animationSpec = spring(Spring.DampingRatioMediumBouncy, Spring.StiffnessMedium),
+                    animationSpec = spring(Spring.DampingRatioNoBouncy, Spring.StiffnessMedium),
                     label = "elev_$i",
                 )
 

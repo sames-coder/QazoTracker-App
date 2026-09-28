@@ -14,6 +14,23 @@ interface QazoCalendarDao {
     @Query("SELECT * FROM qazo_calendar WHERE qazo_date LIKE :yearMonth ORDER BY qazo_date ASC")
     fun getCalendarMonthFlow(yearMonth: String): Flow<List<QazoCalendarEntity>>
 
+    /**
+     * ISO-8601 (`yyyy-MM-dd`) dates lexical tartibda ham vaqt tartibida ham
+     * bir xil bo'ladi. Shuning uchun bu range so'rovi `qazo_date` primary-key
+     * indeksidan foydalanadi; `LIKE 'yyyy-%'` esa katta jadvalda scan qilishga
+     * majbur qilishi mumkin.
+     */
+    @Query(
+        "SELECT * FROM qazo_calendar " +
+            "WHERE qazo_date >= :startDateInclusive " +
+            "AND qazo_date < :endDateExclusive " +
+            "ORDER BY qazo_date ASC"
+    )
+    fun getCalendarDaysInRangeFlow(
+        startDateInclusive: String,
+        endDateExclusive: String,
+    ): Flow<List<QazoCalendarEntity>>
+
     @Query("SELECT * FROM qazo_calendar WHERE qazo_date = :date LIMIT 1")
     suspend fun getCalendarDay(date: String): QazoCalendarEntity?
 
@@ -77,6 +94,12 @@ interface QazoCalendarDao {
 
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun insertCalendarDaysForce(days: List<QazoCalendarEntity>)
+
+    @Query("SELECT * FROM qazo_calendar ORDER BY qazo_date ASC")
+    suspend fun getAllCalendarDays(): List<QazoCalendarEntity>
+
+    @Query("DELETE FROM qazo_calendar")
+    suspend fun clearAll()
 
 
 

@@ -384,7 +384,7 @@ private fun ChainNode(state: PrayerNodeState) {
             PrayerNodeState.LOCKED    -> MaterialTheme.colorScheme.onSurface.copy(alpha = 0.01f)
             PrayerNodeState.FUTURE    -> MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.3f)
         },
-        animationSpec = spring(dampingRatio = Spring.DampingRatioMediumBouncy),
+        animationSpec = spring(dampingRatio = Spring.DampingRatioNoBouncy),
         label = "node_bg",
     )
     val border = when (state) {
