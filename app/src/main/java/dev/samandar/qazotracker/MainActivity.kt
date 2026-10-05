@@ -107,9 +107,11 @@ class MainActivity : ComponentActivity() {
                             } else {
                                 Screen.Onboarding
                             }
+
                             MainScreen(
                                 startDestination = startDestination,
                                 dashboardViewModel = dashboardViewModel,
+
                             )
                         }
 
