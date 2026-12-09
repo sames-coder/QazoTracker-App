@@ -26,6 +26,7 @@ import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.unit.dp
 import androidx.core.view.WindowCompat
+import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.work.ExistingPeriodicWorkPolicy
 import androidx.work.PeriodicWorkRequestBuilder
@@ -57,6 +58,7 @@ class MainActivity : ComponentActivity() {
     private val dashboardViewModel: DashboardViewModel by viewModels()
 
     override fun onCreate(savedInstanceState: Bundle?) {
+        installSplashScreen()
         super.onCreate(savedInstanceState)
 
         enableEdgeToEdge()
@@ -77,7 +79,7 @@ class MainActivity : ComponentActivity() {
 
             val snackbarHostState = remember { SnackbarHostState() }
             val haptic = LocalHapticFeedback.current
-            var splashAnimFinished by remember { mutableStateOf(false) }
+            var hasSplashExited by remember { mutableStateOf(false) }
 
             val snackbarController = remember {
                 SnackbarController { message ->
@@ -92,14 +94,13 @@ class MainActivity : ComponentActivity() {
                 CompositionLocalProvider(LocalSnackbarController provides snackbarController) {
                     Box(modifier = Modifier.fillMaxSize()) {
 
-                        val needsDashboardData = isOnboardingCompleted == true
-                        val shouldShowSplash = isOnboardingCompleted == null
-                                || !splashAnimFinished
-                                || (needsDashboardData && dashboardState.isLoading)
+                        val isAppReady = isOnboardingCompleted != null &&
+                            (isOnboardingCompleted != true || !dashboardState.isLoading)
 
-                        if (shouldShowSplash) {
+                        if (!hasSplashExited) {
                             QazoSplashScreen(
-                                onAnimationFinished = { splashAnimFinished = true }
+                                isAppReady = isAppReady,
+                                onFinished = { hasSplashExited = true },
                             )
                         } else {
                             val startDestination = if (isOnboardingCompleted == true) {
@@ -140,6 +141,8 @@ class MainActivity : ComponentActivity() {
         )
     }
 }
+
+
 
 @Composable
 private fun SystemBarColorEffect(isDarkMode: Boolean) {

@@ -33,13 +33,10 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.hapticfeedback.HapticFeedbackType
-import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.navigation.NavGraph.Companion.findStartDestination
 import androidx.navigation.NavHostController
 import androidx.navigation.compose.currentBackStackEntryAsState
 import dev.samandar.feature.dashboard.R
@@ -63,11 +60,6 @@ private object BottomBarAnimSpecs {
     )
 
     val LABEL_FADE: AnimationSpec<Float> = tween(durationMillis = 200)
-
-    val LABEL_WIDTH: AnimationSpec<Float> = spring(
-        dampingRatio = Spring.DampingRatioNoBouncy,
-        stiffness = Spring.StiffnessMedium,
-    )
 
     val FAB_SCALE: AnimationSpec<Float> = spring(
         dampingRatio = Spring.DampingRatioNoBouncy,
@@ -151,7 +143,6 @@ private fun CenterFabButton(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val haptic = LocalHapticFeedback.current
     val interactionSource = remember { MutableInteractionSource() }
     val isPressed by interactionSource.collectIsPressedAsState()
 
@@ -173,10 +164,7 @@ private fun CenterFabButton(
             .clickable(
                 interactionSource = interactionSource,
                 indication = null,
-                onClick = {
-                    haptic.performHapticFeedback(HapticFeedbackType.LongPress)
-                    onClick()
-                },
+            onClick = onClick,
             ),
         contentAlignment = Alignment.Center,
     ) {
@@ -196,7 +184,6 @@ private fun BottomNavItemView(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val haptic = LocalHapticFeedback.current
     val interactionSource = remember { MutableInteractionSource() }
 
     val iconScale by animateFloatAsState(
@@ -230,10 +217,7 @@ private fun BottomNavItemView(
             .clickable(
                 interactionSource = interactionSource,
                 indication = null,
-                onClick = {
-                    haptic.performHapticFeedback(HapticFeedbackType.LongPress)
-                    onClick()
-                },
+                onClick = onClick,
             )
             .padding(vertical = 4.dp),
         verticalArrangement = Arrangement.Center,
@@ -300,18 +284,18 @@ private fun rememberBottomNavItems() = remember {
     )
 }
 
-/**
- * Navigate with proper backstack management and animations
- */
+/** Preserves a direct, spatially coherent history between bottom-navigation tabs. */
 private fun navigateToRoute(navController: NavHostController, route: Any) {
-    if (navController.currentDestination?.route == route::class.qualifiedName) return
+    val targetRoute = route::class.qualifiedName ?: return
+    if (navController.currentDestination?.route == targetRoute) return
+
+    // Existing tabs are returned to through a real pop, so reverse tab motion
+    // remains correct. A new tab is pushed and uses the forward/reverse policy
+    // selected by AppNavigationTransitions.
+    if (navController.popBackStack(targetRoute, inclusive = false)) return
 
     navController.navigate(route) {
-        popUpTo(navController.graph.findStartDestination().id) {
-            saveState = true
-        }
         launchSingleTop = true
-        restoreState = true
     }
 }
 

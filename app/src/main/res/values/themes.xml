@@ -2,4 +2,10 @@
 <resources>
 
     <style name="Theme.QazoTracker" parent="android:Theme.Material.Light.NoActionBar" />
+
+    <style name="Theme.QazoTracker.Starting" parent="Theme.SplashScreen">
+        <item name="windowSplashScreenBackground">@color/qazo_splash_background</item>
+        <item name="windowSplashScreenAnimatedIcon">@drawable/splash_icon_transparent</item>
+        <item name="postSplashScreenTheme">@style/Theme.QazoTracker</item>
+    </style>
 </resources>

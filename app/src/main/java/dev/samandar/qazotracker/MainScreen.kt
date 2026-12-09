@@ -18,7 +18,7 @@ import dev.samandar.feature.dashboard.presentation.DashboardViewModel
 import dev.samandar.feature.dashboard.presentation.components.AddQazoBottomSheet
 import dev.samandar.qazotracker.navigation.AppNavHost
 import dev.samandar.qazotracker.navigation.QazoBottomBarPremium
-import dev.samandar.qazotracker.navigation.Screen
+import dev.samandar.qazotracker.navigation.isBottomBarRoute
 import kotlinx.coroutines.launch
 
 @Composable
@@ -27,15 +27,6 @@ fun MainScreen(
     dashboardViewModel: DashboardViewModel,
 ) {
     val navController = rememberNavController()
-
-    val bottomBarRoutes = remember {
-        setOf(
-            Screen.Dashboard::class.qualifiedName,
-            Screen.Stats::class.qualifiedName,
-            Screen.Calendar::class.qualifiedName,
-            Screen.Education::class.qualifiedName,
-        )
-    }
 
     var showAddSheet by remember { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
@@ -47,7 +38,7 @@ fun MainScreen(
             val backStack = navController.currentBackStackEntryAsState()
             val route = backStack.value?.destination?.route
 
-            if (route in bottomBarRoutes) {
+            if (isBottomBarRoute(route)) {
                 QazoBottomBarPremium(
                     navController = navController,
                     onFabClick = { showAddSheet = true },
